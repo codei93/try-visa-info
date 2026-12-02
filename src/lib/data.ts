@@ -61,7 +61,10 @@ export const getCountry = cache(async (slug: string): Promise<Country | null> =>
 
 export const getDestination = getCountry;
 
-/** All visa types of a destination (the templates), ordered by code. */
+/**
+ * All visa types of a destination (the templates), ordered by the seed's
+ * sort_order then code. Order matters: the first item is the fallback template.
+ */
 export const getVisaTypes = cache(async (dest: string): Promise<VisaType[]> => {
   const destCountry = await getCountry(dest);
   if (!destCountry) return [];
@@ -69,7 +72,8 @@ export const getVisaTypes = cache(async (dest: string): Promise<VisaType[]> => {
     .from("visa_types")
     .select("*")
     .eq("destination_id", destCountry.id)
-    .order("code");
+    .order("sort_order", { ascending: true })
+    .order("code", { ascending: true });
   if (error) throw error;
   return (data ?? []) as VisaType[];
 });
@@ -97,7 +101,12 @@ export const getRequirement = cache(
     if (error || !row) return null;
 
     const types = await getVisaTypes(d.slug);
-    const type = types.find((x) => x.code === row.type_code) ?? types[0];
+    // Prefer the destination's explicitly primary template, then the first by
+    // sort_order. Never rely on alphabetical code order for the baseline row.
+    const type =
+      types.find((x) => x.code === row.type_code) ??
+      types.find((x) => x.is_primary) ??
+      types[0];
 
     const resolved: VisaRequirement = {
       id: row.id,

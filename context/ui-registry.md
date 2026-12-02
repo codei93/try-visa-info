@@ -127,18 +127,21 @@ npx shadcn@latest add <component>
 
 ## Supabase Seed Files
 
+Two files per destination, plus a reset file. Destinations: US, GB, CA, DE, FR, CH, PL, AE, SA, JP, CN. Each `visa_types_XX.sql` upserts the destination's templates (including `sort_order`/`is_primary`); each `visa_requirements_XX.sql` deletes then re-inserts that destination's baseline origin→destination rows (`type_code = NULL`). Total baseline rows: 329 (31 for US/GB/CA/AE/SA/JP/CN, 28 for DE/FR/CH/PL).
+
 | File | Rows | Purpose |
 |------|------|---------|
+| `supabase/seed/00_reset_visa_data.sql` | — | DESTRUCTIVE. Deletes all `visa_requirements` then `visa_types` before a full reseed. Run once before the numbered files. |
 | `supabase/seed/01_countries.sql` | 32 | 21 origins + 11 destinations (all is_origin=true, 11 also is_destination=true). Upsert on `slug`. FK lookups via `iso_code`. |
-| `supabase/seed/02_visa_types.sql` | 12 | One verified main visa per destination (DE/FR/CH/PL share SCHENGEN_C). Upsert on `(destination_id, code)`. `last_verified` NULL. `default_mandatory_docs`/`default_supporting_docs`/`default_steps` filled in en/fr/es/ar for all 12 rows. fee_amount/fee_currency populated; NULL stay/processing use 0 placeholder (NOT NULL columns). |
-| `supabase/seed/03_visa_requirements.sql` | 329 + 48 detailed | 329 baseline status rows from Passport Index CSV matrix (type_code NULL). 48 detailed override rows: China (31 origins → China with nationality-dependent fees), Saudi Arabia (24 origins → Saudi Arabia with eVisa details), Mexico→USA (B1/B2). All detail columns NULL for baseline rows; detailed rows have full docs/steps/fees in 4 languages with `detailed = true`. Upsert on `(origin_id, destination_id, type_code)`. Schengen-internal pairs (DE/FR/CH/PL × each other) skipped. |
+| `supabase/seed/10_visa_types_us.sql` … `30_visa_types_cn.sql` | 13 (US) / 6–13 others | Per-destination visa templates in en/fr/es/ar. US covers the most-used temporary (B1/B2, F-1, H-1B, H-2A, H-2B, J-1, C-1/D) and immigrant (IR, F, EB-1..3, DV) categories. Each row sets `sort_order`; one row per destination has `is_primary = true`. Unknown values stay NULL (migration 002). |
+| `supabase/seed/11_visa_requirements_us.sql` … `31_visa_requirements_cn.sql` | 28–31 each | Baseline status matrix per destination (`type_code = NULL`), derived from the verified Passport Index matrix. `data_source = 'manual'`, `source_url`/`last_verified` set. Schengen-internal pairs (DE/FR/CH/PL × each other) skipped. |
 
 ## Supabase Schema — Template + Override Model
 
 | Table | Role |
 |-------|------|
 | `countries` | Unified origins + destinations. `iso_code` drives flag emoji in app. `name` is locale-keyed jsonb. |
-| `visa_types` | Default template per destination + visa type. Holds default values (`default_mandatory_docs`, `default_supporting_docs`, `default_steps`, `fee_amount`, `apply_url`, etc.) that `visa_requirements` falls back to when its columns are NULL. |
+| `visa_types` | Default template per destination + visa type. Holds default values (`default_mandatory_docs`, `default_supporting_docs`, `default_steps`, `fee_amount`, `apply_url`, etc.) that `visa_requirements` falls back to when its columns are NULL. `sort_order` controls list order; `is_primary` (unique per destination) marks the baseline template used when a requirement row has no `type_code`. |
 | `visa_requirements` | One row per origin/destination pair (+ optional `type_code`). All detail columns are NULLABLE overrides — NULL means "use `visa_types` default". `status` replaces `visa_required` (`visa-free\|visa-required\|e-visa\|eta\|on-arrival\|not-admitted`). `data_source` (`passport-index\|manual`). `detailed` = hand-verified (drives sitemap/indexing). Baseline rows have `type_code IS NULL`. |
 | `blog_posts` | Metadata only (cover_url, tags, date, author, published). Translations in separate table. |
 | `blog_post_translations` | Locale-keyed content (slug, title, excerpt, content). `UNIQUE (post_id, locale)` and `UNIQUE (locale, slug)`. RLS exposes only rows whose parent post is `published`. |

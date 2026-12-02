@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — Seed data: Japan visa types (11_visa_types_jp.sql)
+-- try-visa-info — Seed data: Japan visa types (28_visa_types_jp.sql)
 -- Visa types from MOFA Japan (mofa.go.jp)
 -- Re-runnable: ON CONFLICT (destination_id, code) DO UPDATE SET
 -- FK lookup via (select id from countries where iso_code = 'JP')
@@ -103,3 +103,15 @@ ON CONFLICT (destination_id, code) DO UPDATE SET
   source_url = EXCLUDED.source_url,
   last_verified = EXCLUDED.last_verified,
   updated_at = now();
+
+-- ----------------------------------------------------------------------------
+-- Display order + primary template for JP (migration 003).
+-- Re-runnable: clear then assign so the partial unique index holds.
+UPDATE public.visa_types SET is_primary = false, sort_order = 0
+WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'JP');
+UPDATE public.visa_types SET sort_order = 10, is_primary = true WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'JP') AND code = 'TEMPORARY_VISITOR';
+UPDATE public.visa_types SET sort_order = 20, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'JP') AND code = 'STUDENT';
+UPDATE public.visa_types SET sort_order = 30, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'JP') AND code = 'WORKING';
+UPDATE public.visa_types SET sort_order = 40, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'JP') AND code = 'SPECIFIED_SKILLED';
+UPDATE public.visa_types SET sort_order = 50, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'JP') AND code = 'SPOUSE_CHILD';
+UPDATE public.visa_types SET sort_order = 60, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'JP') AND code = 'LONG_TERM_RESIDENT';

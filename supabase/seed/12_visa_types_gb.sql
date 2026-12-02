@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — Seed data: UK visa types (03_visa_types_gb.sql)
+-- try-visa-info — Seed data: UK visa types (12_visa_types_gb.sql)
 -- Visa types from gov.uk
 -- Re-runnable: ON CONFLICT (destination_id, code) DO UPDATE SET
 -- FK lookup via (select id from countries where iso_code = 'GB')
@@ -121,3 +121,17 @@ ON CONFLICT (destination_id, code) DO UPDATE SET
   source_url = EXCLUDED.source_url,
   last_verified = EXCLUDED.last_verified,
   updated_at = now();
+
+-- ----------------------------------------------------------------------------
+-- Display order + primary template for GB (migration 003).
+-- Re-runnable: clear then assign so the partial unique index holds.
+UPDATE public.visa_types SET is_primary = false, sort_order = 0
+WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'GB');
+UPDATE public.visa_types SET sort_order = 10, is_primary = true WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'GB') AND code = 'STANDARD_VISITOR';
+UPDATE public.visa_types SET sort_order = 20, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'GB') AND code = 'STUDENT';
+UPDATE public.visa_types SET sort_order = 30, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'GB') AND code = 'SKILLED_WORKER';
+UPDATE public.visa_types SET sort_order = 40, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'GB') AND code = 'YOUTH_MOBILITY';
+UPDATE public.visa_types SET sort_order = 50, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'GB') AND code = 'MARRIAGE_VISITOR';
+UPDATE public.visa_types SET sort_order = 60, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'GB') AND code = 'SPOUSE_PARTNER';
+UPDATE public.visa_types SET sort_order = 70, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'GB') AND code = 'FAMILY_VISA';
+UPDATE public.visa_types SET sort_order = 80, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'GB') AND code = 'ANCESTRY';

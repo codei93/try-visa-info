@@ -10,7 +10,9 @@ Update this file after every completed feature. Any AI agent reading this should
 
 **Workstream:** Supabase integration + route restructure + seed data + template + override — **complete**
 
-**Last completed:** Integrated Supabase as the dynamic data layer with multilingual support (en/fr/es/ar), structured values, template + override model. Migration `supabase/migrations/001_initial_schema.sql` rewritten. Seed files created and applied to Supabase: `supabase/seed/01_countries.sql` (32 rows), `02_visa_types.sql` (12 rows with full default docs/steps/fees in 4 languages), `03_visa_requirements.sql` (329 baseline + 48 detailed override rows from Passport Index CSV). Data layer `src/lib/data.ts` updated with override fallback logic, status column handling, and detailed flag for sitemap. Build passes (39 static pages). Route changed from `/[origin]/[destination]` to `/[origin]-to-[destination]` and back to `/[origin]/[destination]` (catch-all `[...slug]` failed with hyphenated country slugs).
+**Last completed:** Refactored the seed layer into one pair of files per destination (`NN_visa_types_XX.sql` + `NN_visa_requirements_XX.sql`) plus `00_reset_visa_data.sql`. Added migration `003_visa_types_sort_order.sql` (`sort_order`, `is_primary`, unique primary per destination) and updated `src/lib/data.ts` to order types by `sort_order` and prefer the primary template for baseline (`type_code IS NULL`) rows instead of alphabetical code. Expanded US templates to the requested nonimmigrant + immigrant categories (B1/B2, F-1, H-1B, H-2A, H-2B, J-1, C-1/D, IR, F, EB-1..3, DV) and corrected H/L/O/R fees to $205 and TN-era $160→$185 (TN now removed from the US set). Split the 329-row requirement matrix verbatim into 11 destination files (28–31 rows each). Fixed China's hardcoded `'CNY'` to use `d.fee_currency`. Applied migration 003 and all seed files to the linked Supabase project (`tryvisainfo`): verified 71 visa_types and 329 visa_requirements, exactly one primary per destination, and US fees (B1/B2 185, H-1B 205, DV 330).
+
+**Previous:** Integrated Supabase as the dynamic data layer with multilingual support (en/fr/es/ar), structured values, template + override model. Migration `supabase/migrations/001_initial_schema.sql` rewritten. Seed files created: `01_countries.sql` (32), `02_visa_types.sql` (12), `03_visa_requirements.sql` (329 baseline + 48 detailed). Build passes (39 static pages). Route changed from `/[origin]/[destination]` to `/[origin]-to-[destination]` and back to `/[origin]/[destination]`.
 
 ---
 
@@ -39,6 +41,10 @@ Update this file after every completed feature. Any AI agent reading this should
 | 18 | UI tokens verification against `src/styles.css` | Phase 4 | pending |
 | 19 | Component registry updates | Phase 4 | pending |
 | 20 | Final build/dev verification | Phase 5 | done |
+| 21 | Seed refactor — one `visa_types_XX.sql` + `visa_requirements_XX.sql` pair per destination + `00_reset_visa_data.sql` | Phase 3 | done |
+| 22 | Migration `003_visa_types_sort_order.sql` + `data.ts` ordering/primary fallback | Phase 3 | done |
+| 23 | US templates expanded to nonimmigrant + immigrant categories; H/L/O/R fee $205; China currency fix | Phase 3 | done |
+| 24 | Split 329 baseline requirement rows into 11 per-destination files (28–31 each) | Phase 3 | done |
 
 ---
 

@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — Seed data: Canada visa types (04_visa_types_ca.sql)
+-- try-visa-info — Seed data: Canada visa types (14_visa_types_ca.sql)
 -- Visa types from canada.ca / IRCC
 -- Re-runnable: ON CONFLICT (destination_id, code) DO UPDATE SET
 -- FK lookup via (select id from countries where iso_code = 'CA')
@@ -103,3 +103,15 @@ ON CONFLICT (destination_id, code) DO UPDATE SET
   source_url = EXCLUDED.source_url,
   last_verified = EXCLUDED.last_verified,
   updated_at = now();
+
+-- ----------------------------------------------------------------------------
+-- Display order + primary template for CA (migration 003).
+-- Re-runnable: clear then assign so the partial unique index holds.
+UPDATE public.visa_types SET is_primary = false, sort_order = 0
+WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'CA');
+UPDATE public.visa_types SET sort_order = 10, is_primary = true WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'CA') AND code = 'TRV';
+UPDATE public.visa_types SET sort_order = 20, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'CA') AND code = 'STUDY_PERMIT';
+UPDATE public.visa_types SET sort_order = 30, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'CA') AND code = 'WORK_PERMIT';
+UPDATE public.visa_types SET sort_order = 40, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'CA') AND code = 'SUPER_VISA';
+UPDATE public.visa_types SET sort_order = 50, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'CA') AND code = 'ETA';
+UPDATE public.visa_types SET sort_order = 60, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'CA') AND code = 'IEC';

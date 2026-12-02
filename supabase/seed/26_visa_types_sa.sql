@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — Seed data: Saudi Arabia visa types (10_visa_types_sa.sql)
+-- try-visa-info — Seed data: Saudi Arabia visa types (26_visa_types_sa.sql)
 -- Visa types from visa.visitsaudi.com
 -- Re-runnable: ON CONFLICT (destination_id, code) DO UPDATE SET
 -- FK lookup via (select id from countries where iso_code = 'SA')
@@ -112,3 +112,16 @@ ON CONFLICT (destination_id, code) DO UPDATE SET
   source_url = EXCLUDED.source_url,
   last_verified = EXCLUDED.last_verified,
   updated_at = now();
+
+-- ----------------------------------------------------------------------------
+-- Display order + primary template for SA (migration 003).
+-- Re-runnable: clear then assign so the partial unique index holds.
+UPDATE public.visa_types SET is_primary = false, sort_order = 0
+WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'SA');
+UPDATE public.visa_types SET sort_order = 10, is_primary = true WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'SA') AND code = 'TOURIST_EVISA';
+UPDATE public.visa_types SET sort_order = 20, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'SA') AND code = 'UMRAH';
+UPDATE public.visa_types SET sort_order = 30, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'SA') AND code = 'HAJJ';
+UPDATE public.visa_types SET sort_order = 40, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'SA') AND code = 'BUSINESS';
+UPDATE public.visa_types SET sort_order = 50, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'SA') AND code = 'FAMILY_VISIT';
+UPDATE public.visa_types SET sort_order = 60, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'SA') AND code = 'WORK';
+UPDATE public.visa_types SET sort_order = 70, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'SA') AND code = 'TRANSIT';

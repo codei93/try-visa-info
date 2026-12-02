@@ -44,12 +44,14 @@ export interface VisaType {
   default_mandatory_docs: Record<Locale, string[]>;
   default_supporting_docs: Record<Locale, string[]>;
   default_steps: Record<Locale, string[]>;
-  fee_amount: number;
-  fee_currency: string;
-  apply_url: string;
-  embassy_url: string;
+  fee_amount: number | null;
+  fee_currency: string | null;
+  apply_url: string | null;
+  embassy_url: string | null;
   source_url: string | null;
   last_verified: string | null;
+  sort_order: number;
+  is_primary: boolean;
   created_at: string;
   updated_at: string;
 }

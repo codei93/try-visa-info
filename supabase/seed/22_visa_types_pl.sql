@@ -1,8 +1,8 @@
 -- ============================================================================
--- try-visa-info — Seed data: France visa types (06_visa_types_fr.sql)
--- Visa types from France-Visas / EUR-Lex Regulation 2018/1806
+-- try-visa-info — Seed data: Poland visa types (22_visa_types_pl.sql)
+-- Visa types from Polish Ministry of Foreign Affairs / EUR-Lex Regulation 2018/1806
 -- Re-runnable: ON CONFLICT (destination_id, code) DO UPDATE SET
--- FK lookup via (select id from countries where iso_code = 'FR')
+-- FK lookup via (select id from countries where iso_code = 'PL')
 -- ============================================================================
 
 INSERT INTO public.visa_types (
@@ -12,7 +12,7 @@ INSERT INTO public.visa_types (
   fee_amount, fee_currency, apply_url, embassy_url, source_url, last_verified
 )
 SELECT
-  (SELECT id FROM public.countries WHERE iso_code = 'FR'),
+  (SELECT id FROM public.countries WHERE iso_code = 'PL'),
   d.code,
   d.name::jsonb,
   d.description::jsonb,
@@ -36,26 +36,26 @@ FROM (VALUES
    '📄', 90, 15, 45,
    '{"en":["Valid passport valid 3 months beyond departure","Completed and signed Schengen application form","Two biometric photos (35x45 mm)","Travel medical insurance (€30,000 minimum cover)","Round-trip flight reservation","Proof of accommodation","Bank statements for last 3 months"]}',
    '{"en":["Employer letter with approved leave","Invitation letter (if applicable)","Previous Schengen visas"]}',
-   '{"en":["Complete application form on France-Visas","Book appointment at VFS Global or consulate","Attend appointment and give biometrics","Pay visa fee (€90) and service fees","Wait for processing (10-15 days)","Collect your passport"]}',
-   90.00, 'EUR', 'https://france-visas.gouv.fr/', NULL, 'https://france-visas.gouv.fr/', NULL),
+   '{"en":["Complete application form on Polish visa portal","Book appointment at Polish consulate or VFS","Attend appointment and give biometrics","Pay visa fee (€90)","Wait for processing (10-15 days)","Collect your passport"]}',
+   90.00, 'EUR', 'https://www.gov.pl/web/diplomacy/visas', NULL, 'https://www.gov.pl/web/diplomacy/visas', '2026-11-25'),
 
   ('NATIONAL_D',
    '{"en":"National Long-Stay (Type D)","fr":"Visa long séjour national (Type D)","es":"Visa nacional de larga estancia (Tipo D)","ar":"تأشيرة وطنية للإقامة الطويلة (النوع د)"}',
    '{"en":"Long-stay national visa for work, study, family reunion over 90 days.","fr":"Visa national de long séjour pour travail, études, regroupement familial de plus de 90 jours.","es":"Visa nacional de larga estancia para trabajo, estudios, reagrupación familiar de más de 90 días.","ar":"تأشيرة وطنية للإقامة الطويلة للعمل أو الدراسة أو لم شمل العائلة لأكثر من 90 يومًا."}',
    '💼', NULL, 30, 90,
    '{"en":["Valid passport","Completed national visa application form","Two biometric photos","Purpose-specific documents (work contract, university admission, family proof)","Proof of accommodation","Health insurance","Proof of financial means"]}',
-   '{"en":["Employment contract","University admission letter","Marriage/birth certificate (family reunion)","French language proficiency certificate"]}',
-   '{"en":["Complete national visa application form","Book appointment at French embassy/consulate","Submit documents in person","Pay visa fee (€99)","Wait for processing (4-12 weeks)","Collect passport with national visa"]}',
-   99.00, 'EUR', 'https://france-visas.gouv.fr/', NULL, 'https://france-visas.gouv.fr/', NULL),
+   '{"en":["Employment contract","University admission letter","Marriage/birth certificate (family reunion)","Polish language certificate"]}',
+   '{"en":["Complete national visa application form","Book appointment at Polish embassy/consulate","Submit documents in person","Pay visa fee","Wait for processing (4-12 weeks)","Collect passport with national visa"]}',
+   NULL, 'PLN', 'https://www.gov.pl/web/diplomacy/visas', NULL, 'https://www.gov.pl/web/diplomacy/visas', NULL),
 
   ('AIRPORT_TRANSIT',
    '{"en":"Airport Transit Visa (Type A)","fr":"Visa de transit aéroportuaire (Type A)","es":"Visa de tránsito en aeropuerto (Tipo A)","ar":"تأشيرة العبور عبر المطار (النوع أ)"}',
-   '{"en":"Airport transit visa for connecting flights through French airports.","fr":"Visa de transit aéroportuaire pour vols de correspondance via aéroports français.","es":"Visa de tránsito en aeropuerto para vuelos de conexión mediante aeropuertos franceses.","ar":"تأشيرة العبور عبر المطار للرحلات المتصلة عبر المطارات الفرنسية."}',
+   '{"en":"Airport transit visa for connecting flights through Polish airports.","fr":"Visa de transit aéroportuaire pour vols de correspondance via aéroports polonais.","es":"Visa de tránsito en aeropuerto para vuelos de conexión mediante aeropuertos polacos.","ar":"تأشيرة العبور عبر المطار للرحلات المتصلة عبر المطارات البولندية."}',
    '🚢', NULL, NULL, NULL,
    '{"en":["Valid passport","Visa for final destination country (if required)","Confirmed onward flight ticket","Airport transit visa application form","Passport-size photographs"]}',
    '{"en":["Travel itinerary","Previous visas"]}',
-   '{"en":["Complete airport transit visa application form","Book appointment at French embassy/consulate","Submit documents","Pay visa fee (€80)","Wait for processing","Collect passport with transit visa"]}',
-   80.00, 'EUR', 'https://france-visas.gouv.fr/', NULL, 'https://france-visas.gouv.fr/', NULL)
+   '{"en":["Complete airport transit visa application form","Book appointment at Polish embassy/consulate","Submit documents","Pay visa fee","Wait for processing","Collect passport with transit visa"]}',
+   NULL, 'PLN', 'https://www.gov.pl/web/diplomacy/visas', NULL, 'https://www.gov.pl/web/diplomacy/visas', NULL)
 ) AS d(code, name, description, icon, stay_days_max, processing_days_min, processing_days_max,
   default_mandatory_docs, default_supporting_docs, default_steps,
   fee_amount, fee_currency, apply_url, embassy_url, source_url, last_verified)
@@ -76,3 +76,12 @@ ON CONFLICT (destination_id, code) DO UPDATE SET
   source_url = EXCLUDED.source_url,
   last_verified = EXCLUDED.last_verified,
   updated_at = now();
+
+-- ----------------------------------------------------------------------------
+-- Display order + primary template for PL (migration 003).
+-- Re-runnable: clear then assign so the partial unique index holds.
+UPDATE public.visa_types SET is_primary = false, sort_order = 0
+WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'PL');
+UPDATE public.visa_types SET sort_order = 10, is_primary = true WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'PL') AND code = 'SCHENGEN_C';
+UPDATE public.visa_types SET sort_order = 20, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'PL') AND code = 'NATIONAL_D';
+UPDATE public.visa_types SET sort_order = 30, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'PL') AND code = 'AIRPORT_TRANSIT';

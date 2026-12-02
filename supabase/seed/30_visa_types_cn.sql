@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — Seed data: China visa types (12_visa_types_cn.sql)
+-- try-visa-info — Seed data: China visa types (30_visa_types_cn.sql)
 -- Visa types from China NIA / MFA (coa.gov.cn, en.nia.gov.cn)
 -- Re-runnable: ON CONFLICT (destination_id, code) DO UPDATE SET
 -- FK lookup via (select id from countries where iso_code = 'CN')
@@ -24,7 +24,7 @@ SELECT
   d.default_supporting_docs::jsonb,
   d.default_steps::jsonb,
   d.fee_amount::numeric,
-  'CNY'::char(3),
+  d.fee_currency,
   d.apply_url,
   d.embassy_url,
   d.source_url,
@@ -166,3 +166,22 @@ ON CONFLICT (destination_id, code) DO UPDATE SET
   source_url = EXCLUDED.source_url,
   last_verified = EXCLUDED.last_verified,
   updated_at = now();
+
+-- ----------------------------------------------------------------------------
+-- Display order + primary template for CN (migration 003).
+-- Re-runnable: clear then assign so the partial unique index holds.
+UPDATE public.visa_types SET is_primary = false, sort_order = 0
+WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'CN');
+UPDATE public.visa_types SET sort_order = 10, is_primary = true WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'CN') AND code = 'L';
+UPDATE public.visa_types SET sort_order = 20, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'CN') AND code = 'M';
+UPDATE public.visa_types SET sort_order = 30, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'CN') AND code = 'F';
+UPDATE public.visa_types SET sort_order = 40, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'CN') AND code = 'Q1';
+UPDATE public.visa_types SET sort_order = 50, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'CN') AND code = 'Q2';
+UPDATE public.visa_types SET sort_order = 60, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'CN') AND code = 'S1';
+UPDATE public.visa_types SET sort_order = 70, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'CN') AND code = 'S2';
+UPDATE public.visa_types SET sort_order = 80, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'CN') AND code = 'Z';
+UPDATE public.visa_types SET sort_order = 90, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'CN') AND code = 'X1';
+UPDATE public.visa_types SET sort_order = 100, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'CN') AND code = 'X2';
+UPDATE public.visa_types SET sort_order = 110, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'CN') AND code = 'G';
+UPDATE public.visa_types SET sort_order = 120, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'CN') AND code = 'C';
+UPDATE public.visa_types SET sort_order = 130, is_primary = false WHERE destination_id = (SELECT id FROM public.countries WHERE iso_code = 'CN') AND code = 'D';
