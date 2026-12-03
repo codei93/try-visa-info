@@ -169,3 +169,23 @@ export interface BlogPostWithTranslation {
   updated_at: string;
   blog_posts: BlogPostRow;
 }
+
+// ----------------------------------------------------------------------------
+// popular_routes (aggregated route_searches view)
+// ----------------------------------------------------------------------------
+
+/**
+ * A route ranked by completed origin -> destination searches. Rows come from
+ * the public.popular_routes view, which only exposes pairs that still have a
+ * baseline visa_requirements row, so every card links to a real page.
+ */
+export interface PopularRoute {
+  origin_slug: string;
+  destination_slug: string;
+  search_count: number;
+  last_searched_at: string;
+  status: VisaStatus;
+  visa_free_days: number | null;
+  detailed: boolean;
+  last_verified: string | null;
+}

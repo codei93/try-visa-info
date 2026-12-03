@@ -46,7 +46,7 @@ src/
 ├── hooks/
 │   └── use-mobile.tsx          <- Mobile breakpoint (client)
 ├── lib/
-│   ├── data.ts                 <- Hardcoded countries, visa requirements, blog posts
+│   ├── data.ts                 <- Server-only Supabase data layer + hydration helpers
 │   ├── theme.tsx               <- ThemeProvider (client, localStorage)
 │   ├── i18n.tsx                <- I18nProvider (client, localStorage)
 │   ├── utils.ts                <- cn() helper
@@ -64,7 +64,9 @@ src/
 
 | Module | Owns | Constraints |
 |---|---|---|
-| `src/lib/data.ts` | All hardcoded data (countries, destinations, visa requirements, visa types, blog posts, SITE_URL) | Server-safe; no database imports; `SITE_URL` from `process.env.NEXT_PUBLIC_SITE_URL` |
+| `src/lib/data.ts` | Supabase reads (countries, visa requirements/types, blog posts, popular routes) and `SITE_URL` | `server-only`; uses the anon Supabase client and public RLS; `SITE_URL` from `process.env.NEXT_PUBLIC_SITE_URL` |
+| `src/lib/actions/route-search.ts` | `trackRouteSearch()` server action | Validates slugs/locale, calls the `record_route_search` invoker RPC, revalidates the locale home page; never blocks navigation on failure |
+| `src/lib/visa-status.ts` | Shared `VISA_STATUS_TONE` status pill classes | Pure mapping; used by result pages and home route cards |
 | `src/lib/theme.tsx` | Light/dark theme state | Client-only (`'use client'`); uses `localStorage` and `document.documentElement.classList` |
 | `src/lib/i18n.tsx` | Locale state and translations | Client-only (`'use client'`); uses `localStorage`; 4 locales, RTL for Arabic |
 | `src/lib/utils.ts` | `cn()` helper (clsx + tailwind-merge) | Pure utility |
@@ -98,12 +100,13 @@ All routes are flat (no locale prefix):
 
 ## Data Flow
 
-All data originates from `src/lib/data.ts` (hardcoded, no database):
+All data is read through `src/lib/data.ts` (server-only Supabase client, anon key + RLS):
 
-1. **Server Components** import `getRequirement`, `getOrigin`, `getDestination`, `getVisaTypes`, `getPost`, `blogPosts`, `SITE_URL` directly from `src/lib/data.ts`.
+1. **Server Components** import `getRequirement`, `getOrigins`, `getDestinations`, `getVisaTypes`, `getPost`, `getPopularRoutes`, `SITE_URL` directly from `src/lib/data.ts`.
 2. **Server Components** generate `metadata` (title, description, Open Graph) and pass data to client components as props.
 3. **Client Components** (`'use client'`) handle interactivity: theme toggle, language switcher, search navigation, checklist state, form submission.
-4. **TanStack Query** is available via `QueryProvider` in root layout for any future client-side data fetching needs.
+4. **Search tracking:** `SearchWidget` calls the `trackRouteSearch()` server action for complete origin→destination searches. The action appends to `route_searches` through the `record_route_search` invoker RPC and revalidates the locale home page. The `popular_routes` view aggregates counts; `getPopularRoutes()` returns the top 12 with at least 3 searches.
+5. **TanStack Query** is available via `QueryProvider` in root layout for any future client-side data fetching needs.
 
 ---
 
@@ -131,8 +134,10 @@ All data originates from `src/lib/data.ts` (hardcoded, no database):
 | Variable | Purpose | Exposure |
 |---|---|---|
 | `NEXT_PUBLIC_SITE_URL` | Site URL for sitemap canonical links and OG image URLs | Browser-safe (`NEXT_PUBLIC_*` prefix, inlined at build time) |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | Browser-safe |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public anon key used with RLS | Browser-safe |
 
-No Supabase, no database credentials, no API keys required.
+Never use the service_role key in `src/lib/supabase/server.ts`; the app only needs the anon key and public RLS.
 
 ---
 

@@ -7,26 +7,40 @@ import type {
   VisaRequirement,
   BlogPostWithTranslation,
   Locale,
+  PopularRoute,
 } from "@/types/database";
 
 export const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
-/** Featured routes shown on the homepage (every pair must exist in the database). */
-export const popularRoutes: [string, string][] = [
-  ["uganda", "usa"],
-  ["nigeria", "uk"],
-  ["ghana", "canada"],
-  ["kenya", "germany"],
-  ["philippines", "japan"],
-  ["india", "uae"],
-  ["pakistan", "saudi-arabia"],
-  ["egypt", "france"],
-  ["bangladesh", "switzerland"],
-  ["south-africa", "poland"],
-  ["ethiopia", "china"],
-  ["tanzania", "japan"],
-];
+/** Minimum completed searches before a route is treated as popular. */
+export const POPULAR_MIN_SEARCHES = 3;
+
+/**
+ * Top routes by completed origin -> destination searches. The popular_routes
+ * view already filters to pairs with a baseline requirement, so every card
+ * links to a real page. Returns fewer than `limit` (or none) until enough
+ * searches accumulate; the home page hides the section when the list is empty.
+ */
+export async function getPopularRoutes(limit = 12): Promise<PopularRoute[]> {
+  const { data, error } = await supabase
+    .from("popular_routes")
+    .select(
+      "origin_slug,destination_slug,search_count,last_searched_at,status,visa_free_days,detailed,last_verified"
+    )
+    .gte("search_count", POPULAR_MIN_SEARCHES)
+    .order("search_count", { ascending: false })
+    .order("last_searched_at", { ascending: false })
+    .limit(limit);
+
+  if (error) {
+    // A missing/empty view should degrade to an empty section, not a 500.
+    console.error("Failed to load popular routes:", error.message);
+    return [];
+  }
+
+  return (data ?? []) as PopularRoute[];
+}
 
 export async function getOrigins(): Promise<Country[]> {
   const { data, error } = await supabase

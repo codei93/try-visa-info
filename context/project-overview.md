@@ -58,7 +58,7 @@ try-visa-info/
 │   ├── hooks/
 │   │   └── use-mobile.tsx             <- Mobile breakpoint hook
 │   ├── lib/
-│   │   ├── data.ts                    <- Hardcoded countries, destinations, visa requirements, blog posts
+│   │   ├── data.ts                    <- Server-only Supabase data layer + hydration helpers
 │   │   ├── theme.tsx                  <- ThemeProvider (light/dark, localStorage)
 │   │   ├── i18n.tsx                   <- I18nProvider (EN/FR/ES/AR, RTL for Arabic)
 │   │   ├── utils.ts                   <- cn() helper
@@ -127,16 +127,18 @@ try-visa-info/
 
 ## Data
 
-All data is hardcoded in `src/lib/data.ts`:
+Data lives in Supabase and is read through the server-only layer in `src/lib/data.ts`:
 
-- **`origins`** — 20 origin countries (slug, name, flag emoji)
-- **`destinations`** — 15 destination countries (slug, name, flag emoji)
-- **`popularRoutes`** — 12 popular origin/destination pairs
-- **`visaTypes`** — Visa types per destination country (code, name, icon, description, stay, processing)
-- **`detailed`** — Detailed visa requirements for specific origin/destination pairs (documents, steps, fees, apply/embassy URLs, last verified)
-- **`blogPosts`** — 3 blog posts (slug, title, excerpt, cover image, tags, date, read time, author, content blocks)
-- **`getRequirement(origin, destination, typeCode?)`** — Returns visa requirement or null; falls back to generic data if no detailed record exists
-- **`SITE_URL`** — `process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"`
+- **`countries`** — 32 countries (21 origins, 11 destinations; all origins can also be destinations for their own matrix rows).
+- **`visa_types`** — Per-destination visa templates (code, localized name/description, stay, processing, docs, steps, fees, URLs).
+- **`visa_requirements`** — Baseline status matrix per origin/destination pair, with optional overrides and `detailed` verification flags.
+- **`blog_posts` / `blog_post_translations`** — Blog metadata and locale-keyed content.
+- **`route_searches`** — Append-only log of anonymous origin→destination searches. No user or IP data is stored.
+- **`popular_routes`** — View aggregating the search log; `getPopularRoutes()` keeps routes with `search_count >= 3`, orders by count then recency, and returns up to 12. The home section is hidden entirely when no route qualifies.
+- **`getRequirement(origin, destination)`** — Resolves the baseline row plus `visa_types` defaults.
+- **`SITE_URL`** — `process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"`.
+
+The search log is also used to keep the homepage "Popular routes" section dynamic: a complete search is recorded before navigation, and the locale home page is revalidated.
 
 ---
 
@@ -157,12 +159,13 @@ Custom context provider in `src/lib/i18n.tsx`:
 | Variable | Purpose | Exposure |
 |---|---|---|
 | `NEXT_PUBLIC_SITE_URL` | Site URL for sitemap and canonical links | Browser-safe (`NEXT_PUBLIC_*` prefix) |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | Browser-safe |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public anon key used with RLS | Browser-safe |
 
 ---
 
 ## Features Out of Scope
 
-- No database (Supabase not used)
 - No authentication
 - No visa calculator
 - No e-commerce or transactions

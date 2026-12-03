@@ -91,7 +91,7 @@ npx shadcn@latest add <component>
 | Component | File | Notes |
 |---|---|---|
 | Layout | `src/components/site/Layout.tsx` | Canonical public wrapper: `Navbar` (sticky top), `<main>` content, `Footer`. Exports `Navbar`, `Footer`, `Disclaimer`, `Breadcrumbs`, `Logo`. |
-| Navbar | `src/components/site/Layout.tsx` | Sticky dark navbar with logo, nav links, LanguageSwitcher, ThemeToggle, mobile hamburger. |
+| Navbar | `src/components/site/Layout.tsx` | Sticky dark navbar with logo, nav links, LanguageSwitcher, ThemeToggle, mobile hamburger. Active links use locale-aware `usePathname()` matching (`text-primary`, `aria-current="page"`; mobile adds `bg-muted`). Logo scales `120px → 160px → 200px`; the locale code collapses to a globe icon below `sm` so the bar never overflows on small phones. |
 | Footer | `src/components/site/Layout.tsx` | Footer with logo, tagline, nav links, privacy link, disclaimer, copyright. |
 | Disclaimer | `src/components/site/Layout.tsx` | Warning-style disclaimer card with AlertTriangle icon. |
 | Breadcrumbs | `src/components/site/Layout.tsx` | Breadcrumb navigation with links and separators. |
@@ -99,9 +99,9 @@ npx shadcn@latest add <component>
 | Ads | `src/components/site/Ads.tsx` | `AdBanner` (leaderboard/rectangle placeholders) and `AdSidebar`. AdSense placeholders, not live. |
 | BlogCard | `src/components/site/BlogCard.tsx` | Blog post card with image, tags, title, excerpt, date, read time. |
 | QueryProvider | `src/components/providers/query-provider.tsx` | TanStack Query `QueryClientProvider` wrapper. Mounted once in root layout. |
-| HomePageContent | `src/components/home/HomePageContent.tsx` | Homepage client component: hero, SearchWidget, popular routes, why-us section. |
+| HomePageContent | `src/components/home/HomePageContent.tsx` | Homepage client component: hero, SearchWidget, popular routes, why-us section. Popular routes are prop-driven from `getPopularRoutes()` (`PopularRoute[]`), show status/visa-free/verified details, and the section is hidden entirely when no route has at least 3 searches. |
 | VisaTypesPageContent | `src/components/visa/VisaTypesPageContent.tsx` | Visa types page client component: displays visa types for a destination country with SearchWidget. |
-| VisaResultPageContent | `src/components/visa/VisaResultPageContent.tsx` | Visa result page client component: detailed visa requirements page client component. |
+| VisaResultPageContent | `src/components/visa/VisaResultPageContent.tsx` | Visa result page client component. Renders the destination's visa types as a shadcn `Carousel` (Embla) nested inside `TabsList` — swipe/drag on touch and mouse, keyboard via Tabs, no native scrollbar, RTL-aware (`direction`). The rail has a comfortable tap height and the active chip is a filled `bg-primary` pill with a shadow; Embla auto-scrolls any clipped active chip fully into view (`inViewThreshold: 1`). Selecting a tab swaps the overview/checklist/steps/fees/apply blocks via `mergeVisaType()`. Mobile details: grid children use `min-w-0`, long copy/tables wrap (`table-fixed`), the "Visa types: {country} →" button is full-width below `sm`, and sidebar ads are desktop-only (`hidden lg:block`). The Apply/Embassy CTAs are `min-h-12` tap targets stacked full-width on mobile, with circular icon discs, wrapping localized labels, and an `active:scale` press effect. Includes a `result-types` rectangle `AdBanner` where the old grid card was. |
 | ContactFormContent | `src/components/contact/ContactFormContent.tsx` | Contact form client component: contact form with name, email, subject, message fields. |
 
 ---
@@ -122,7 +122,7 @@ npx shadcn@latest add <component>
 
 | File | Purpose |
 |------|---------|
-| `src/lib/supabase/server.ts` | Server Supabase client using `NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY` for SSR/build-time data fetching. Never exposed to browser. |
+| `src/lib/supabase/server.ts` | Server Supabase client using the `NEXT_PUBLIC_SUPABASE_ANON_KEY` and public RLS for SSR/build-time reads and the `record_route_search` invoker RPC. The service_role key is never used here. |
 | `src/lib/supabase/client.ts` | Browser Supabase client factory using `NEXT_PUBLIC_SUPABASE_ANON_KEY` for future client-side interactivity. |
 
 ## Supabase Seed Files
@@ -143,19 +143,26 @@ Two files per destination, plus a reset file. Destinations: US, GB, CA, DE, FR, 
 | `countries` | Unified origins + destinations. `iso_code` drives flag emoji in app. `name` is locale-keyed jsonb. |
 | `visa_types` | Default template per destination + visa type. Holds default values (`default_mandatory_docs`, `default_supporting_docs`, `default_steps`, `fee_amount`, `apply_url`, etc.) that `visa_requirements` falls back to when its columns are NULL. `sort_order` controls list order; `is_primary` (unique per destination) marks the baseline template used when a requirement row has no `type_code`. |
 | `visa_requirements` | One row per origin/destination pair (+ optional `type_code`). All detail columns are NULLABLE overrides — NULL means "use `visa_types` default". `status` replaces `visa_required` (`visa-free\|visa-required\|e-visa\|eta\|on-arrival\|not-admitted`). `data_source` (`passport-index\|manual`). `detailed` = hand-verified (drives sitemap/indexing). Baseline rows have `type_code IS NULL`. |
+| `route_searches` | Append-only search event log (`origin_id`, `destination_id`, `created_at`). No user/IP identifiers. Public SELECT + INSERT (check `origin_id <> destination_id`); no update/delete policies. |
+| `popular_routes` (view) | Aggregates `route_searches` into `origin_slug`, `destination_slug`, `search_count`, `last_searched_at`, plus baseline requirement status/details. `security_invoker = true`; inner-joins baseline requirements so cards never 404. |
 | `blog_posts` | Metadata only (cover_url, tags, date, author, published). Translations in separate table. |
 | `blog_post_translations` | Locale-keyed content (slug, title, excerpt, content). `UNIQUE (post_id, locale)` and `UNIQUE (locale, slug)`. RLS exposes only rows whose parent post is `published`. |
 
-RLS: public read-only SELECT on all 5 tables for `anon` + `authenticated`. No insert/update/delete policies.
+RLS: public read-only SELECT on the original 5 tables for `anon` + `authenticated`. `route_searches` additionally allows public INSERT so the app can record anonymous searches; `popular_routes` is a `security_invoker` view over those tables. No insert/update/delete policies on the content tables.
+
+Migration `supabase/migrations/004_route_searches.sql` adds `route_searches`, the `record_route_search(origin_slug, destination_slug)` invoker RPC, and the `popular_routes` view. It also grants public SELECT/INSERT and notifies PostgREST to reload its schema cache.
 
 ## Data Layer — Override Resolution
 
 `src/lib/data.ts` implements the template + override model:
 - `getRequirement()` fetches a `visa_requirements` row, then falls back to `visa_types` defaults for any NULL column (override model).
+- `getPopularRoutes(limit = 12)` reads the `popular_routes` view, keeps `search_count >= 3`, orders by count then recency, and returns `PopularRoute[]`; returns `[]` (hidden section) until enough searches accumulate.
 - `getGenericRequirement()` generates a fallback from `visa_types` when no requirement row exists.
 - `getAllDetailedRoutePairs()` returns pairs with `detailed = true` for sitemap generation.
 - `hydrateRequirement()` converts raw DB rows to client-ready objects with localized, formatted values.
 - `hydrateCountry()`, `hydrateVisaType()`, `hydrateBlogPost()` provide client-side hydration helpers.
+- `VISA_STATUS_TONE` (`src/lib/visa-status.ts`) is the single source of truth for status pill colors, shared by the result page and home route cards.
+- `trackRouteSearch()` (`src/lib/actions/route-search.ts`) is a server action that records a complete search via `record_route_search` and revalidates the locale home page.
 
 
 ## Page Route Map

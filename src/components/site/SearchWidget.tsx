@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Search } from "lucide-react";
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
+import { trackRouteSearch } from "@/lib/actions/route-search";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -19,6 +20,7 @@ interface PublicCountry {
   flag: string;
 }
 
+/** Country dropdown with an inline filter, used by the search form. */
 export function CountrySelect({
   label,
   countries,
@@ -71,6 +73,10 @@ export function CountrySelect({
   );
 }
 
+/**
+ * Search form used on the home and visa-types pages. Complete
+ * origin -> destination submissions are recorded before navigation.
+ */
 export function SearchWidget({
   initialDestination = "",
   lockDestination = false,
@@ -90,10 +96,21 @@ export function SearchWidget({
 
   const go = async () => {
     setNavigating(true);
-    if (origin && destination)
+
+    if (origin && destination) {
+      // Count only complete routes; tracking failure must not block the visit.
+      try {
+        await trackRouteSearch(origin, destination, locale);
+      } catch (error) {
+        console.error("Route search tracking failed:", error);
+      }
       await router.push(`/${locale}/${origin}/${destination}`);
-    else if (destination)
+      return;
+    }
+
+    if (destination) {
       await router.push(`/${locale}/visa-types/${destination}`);
+    }
   };
 
   return (

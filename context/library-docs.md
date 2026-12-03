@@ -198,12 +198,31 @@ npm install @tanstack/react-query
 
 ---
 
+## Supabase (server-only reads + anonymous search log)
+
+**Packages:** `@supabase/supabase-js`, `@supabase/ssr`, `server-only`
+
+**Client:**
+- `src/lib/supabase/server.ts` exports a `server-only` client using `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+- Never use the service_role key here; the public RLS policies are the security boundary.
+- Do not import the server client into client components.
+
+**Schema patterns:**
+- Content tables (`countries`, `visa_types`, `visa_requirements`, blog tables) are public read-only via RLS.
+- `route_searches` is an append-only anonymous event log. Public roles may SELECT and INSERT (with `origin_id <> destination_id`); there are no update/delete policies.
+- `popular_routes` is a `security_invoker = true` view that aggregates searches and inner-joins baseline requirements. Query it through `getPopularRoutes()`.
+- `record_route_search(origin_slug, destination_slug)` is `SECURITY INVOKER`, not `SECURITY DEFINER`; it inserts into the event log under the caller's RLS. Keep privileged functions out of exposed schemas.
+
+**Migrations:** apply SQL through the project's existing Supabase flow (`supabase db query --linked -f <file>` or the pooler `psql` flow). Add new migrations under `supabase/migrations/` using the next sequential number.
+
+---
+
 ## Environment Variables
 
 | Variable | Purpose | Exposure |
 |---|---|---|
 | `NEXT_PUBLIC_SITE_URL` | Site URL for sitemap canonical links and OG image URLs | Browser-safe (`NEXT_PUBLIC_*` prefix, inlined at build time) |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | Browser-safe |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public anon key used with RLS | Browser-safe |
 
 `NEXT_PUBLIC_*` variables are inlined into the browser bundle — only non-secret values belong there.
-
-No Supabase, no database credentials, no API keys required.

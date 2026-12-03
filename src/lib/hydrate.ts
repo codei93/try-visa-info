@@ -58,6 +58,36 @@ export function hydrateRequirement(req: VisaRequirement, locale: Locale) {
   };
 }
 
+/**
+ * Overlay a selected visa type's template values on a baseline requirement row.
+ * Baseline-only fields (status, visa_free_days, entry/validity, fees, detailed)
+ * stay as-is because they describe the origin→destination route, while the
+ * template fields come from the chosen type so unknown values stay null instead
+ * of showing the primary type's numbers.
+ */
+export function mergeVisaType(
+  base: VisaRequirement,
+  visaType: VisaType
+): VisaRequirement {
+  return {
+    ...base,
+    type_code: visaType.code,
+    visa_type: visaType.name,
+    max_stay_days: visaType.stay_days_max,
+    processing_days_min: visaType.processing_days_min,
+    processing_days_max: visaType.processing_days_max,
+    fee_amount: visaType.fee_amount,
+    fee_currency: visaType.fee_currency,
+    mandatory_docs: visaType.default_mandatory_docs,
+    supporting_docs: visaType.default_supporting_docs,
+    steps: visaType.default_steps,
+    apply_url: visaType.apply_url,
+    embassy_url: visaType.embassy_url,
+    source_url: visaType.source_url,
+    last_verified: visaType.last_verified ?? base.last_verified,
+  };
+}
+
 export function hydrateCountry(country: Country, locale: Locale) {
   return {
     id: country.id,

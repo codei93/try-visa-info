@@ -4,10 +4,11 @@ import Link from "next/link";
 import { ArrowRight, BadgeCheck, Globe2, ListChecks, Wallet } from "lucide-react";
 import { SearchWidget } from "@/components/site/SearchWidget";
 import { AdBanner } from "@/components/site/Ads";
-import type { Country } from "@/types/database";
+import type { Country, Locale, PopularRoute } from "@/types/database";
 import { useI18n, type TKey } from "@/lib/i18n";
-import type { Locale } from "@/types/database";
 import { hydrateCountry } from "@/lib/hydrate";
+import { VISA_STATUS_TONE } from "@/lib/visa-status";
+import { cn } from "@/lib/utils";
 
 const why: { icon: typeof BadgeCheck; key: TKey }[] = [
   { icon: BadgeCheck, key: "why.1" },
@@ -19,11 +20,17 @@ const why: { icon: typeof BadgeCheck; key: TKey }[] = [
 interface HomePageContentProps {
   origins: Country[];
   destinations: Country[];
+  popularRoutes: PopularRoute[];
 }
 
+/**
+ * Homepage UI. Popular routes are supplied by the server from real search
+ * counts and are rendered only when at least one route qualifies.
+ */
 export default function HomePageContent({
   origins,
   destinations,
+  popularRoutes,
 }: HomePageContentProps) {
   const { t, locale } = useI18n();
   const hydratedOrigins = origins.map((o) => hydrateCountry(o, locale as Locale));
@@ -73,30 +80,70 @@ export default function HomePageContent({
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-12">
-        <h2 className="mb-8 text-3xl font-bold">{t("popular.title")}</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {popularRoutes.map(([o, d]) => {
-            const oc = getOrigin(o),
-              dc = getDestination(d);
-            // Skip featured routes whose countries are not in the database yet.
-            if (!oc || !dc) return null;
-            return (
-              <Link
-                key={o + d}
-                href={`/${locale}/${o}/${d}`}
-                className="group flex items-center justify-between rounded-xl border border-border bg-card p-4 font-medium transition hover:scale-[1.02] hover:bg-muted"
-              >
-                <span>
-                  {oc.flag} {oc.name} <span className="text-muted-foreground">→</span> {dc.flag}{" "}
-                  {dc.name}
-                </span>
-                <ArrowRight className="size-4 text-primary transition group-hover:translate-x-1 rtl:rotate-180" />
-              </Link>
-            );
-          })}
-        </div>
-      </section>
+      {popularRoutes.length > 0 && (
+        <section className="mx-auto max-w-6xl px-4 py-12">
+          <h2 className="mb-8 text-3xl font-bold">{t("popular.title")}</h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {popularRoutes.map((route) => {
+              const oc = getOrigin(route.origin_slug);
+              const dc = getDestination(route.destination_slug);
+              // Views are filtered to real requirements, but guard anyway.
+              if (!oc || !dc) return null;
+              return (
+                <Link
+                  key={`${route.origin_slug}-${route.destination_slug}`}
+                  href={`/${locale}/${route.origin_slug}/${route.destination_slug}`}
+                  className="group flex flex-col gap-3 rounded-xl border border-border bg-card p-4 font-medium shadow-card transition hover:scale-[1.02] hover:bg-muted"
+                >
+                  <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
+                    <span className="truncate">
+                      {oc.flag} {oc.name}
+                    </span>
+                    <ArrowRight className="size-3.5 shrink-0 text-muted-foreground transition group-hover:translate-x-1 rtl:rotate-180" />
+                    <span className="truncate">
+                      {dc.flag} {dc.name}
+                    </span>
+                  </span>
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={cn(
+                        "rounded-full px-2.5 py-0.5 text-xs font-bold",
+                        VISA_STATUS_TONE[route.status] ??
+                          VISA_STATUS_TONE["visa-required"]
+                      )}
+                    >
+                      {t(`visa.status.${route.status}` as TKey)}
+                    </span>
+                    {route.status === "visa-free" &&
+                      route.visa_free_days != null && (
+                        <span className="text-xs text-muted-foreground">
+                          {t("visa.freeDays", {
+                            days: String(route.visa_free_days),
+                          })}
+                        </span>
+                      )}
+                    {route.last_verified && (
+                      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                        <BadgeCheck className="size-3.5" />
+                        {t("visa.verified")}:{" "}
+                        {new Date(route.last_verified).toLocaleDateString(
+                          locale,
+                          {
+                            timeZone: "UTC",
+                            year: "numeric",
+                            month: "short",
+                            day: "numeric",
+                          }
+                        )}
+                      </span>
+                    )}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <section className="mx-auto max-w-6xl px-4 py-12">
         <h2 className="mb-8 text-3xl font-bold">{t("why.title")}</h2>
@@ -116,18 +163,3 @@ export default function HomePageContent({
     </>
   );
 }
-
-const popularRoutes: [string, string][] = [
-  ["uganda", "usa"],
-  ["nigeria", "uk"],
-  ["ghana", "canada"],
-  ["kenya", "germany"],
-  ["philippines", "japan"],
-  ["india", "uae"],
-  ["pakistan", "saudi-arabia"],
-  ["egypt", "france"],
-  ["bangladesh", "switzerland"],
-  ["south-africa", "poland"],
-  ["ethiopia", "china"],
-  ["tanzania", "japan"],
-];
