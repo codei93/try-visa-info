@@ -2,11 +2,11 @@
 
 ## About the Project
 
-try-visa-info is a visa information website that helps travelers find visa requirements, documents, official fees, and processing times for any origin/destination country route. Users pick their nationality and destination country to see a complete visa guide including mandatory documents, supporting documents, application steps, fee breakdowns, embassy links, and official application URLs.
+visaviewing is a visa information website that helps travelers find visa requirements, documents, official fees, and processing times for any origin/destination country route. Users pick their nationality and destination country to see a complete visa guide including mandatory documents, supporting documents, application steps, fee breakdowns, embassy links, and official application URLs.
 
 ## The Problem It Solves
 
-Visa rules are scattered across dozens of embassy, consulate, and immigration websites. try-visa-info brings them together in one clear page per route — documents, fees, timelines, and steps — with a "Last verified" date so travelers know how current the information is.
+Visa rules are scattered across dozens of embassy, consulate, and immigration websites. visaviewing brings them together in one clear page per route — documents, fees, timelines, and steps — with a "Last verified" date so travelers know how current the information is.
 
 ## Stack
 
@@ -31,7 +31,7 @@ Do not introduce new major libraries without a strong reason.
 Single repository at the root:
 
 ```
-try-visa-info/
+visaviewing/
 ├── src/
 │   ├── app/
 │   │   ├── layout.tsx                 <- Root layout (ThemeProvider, I18nProvider, QueryProvider)

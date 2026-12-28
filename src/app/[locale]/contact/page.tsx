@@ -1,12 +1,12 @@
 import { ContactFormContent } from "@/components/contact/ContactFormContent";
 
 export const metadata = {
-  title: "Contact TryVisaInfo",
+  title: "Contact VisaViewing",
   description:
-    "Questions, corrections or partnerships — get in touch with the TryVisaInfo team.",
+    "Questions, corrections or partnerships — get in touch with the VisaViewing team.",
   openGraph: {
-    title: "Contact TryVisaInfo",
-    description: "Get in touch with the TryVisaInfo team.",
+    title: "Contact VisaViewing",
+    description: "Get in touch with the VisaViewing team.",
     type: "website",
   },
   twitter: {

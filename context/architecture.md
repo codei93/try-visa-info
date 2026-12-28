@@ -65,6 +65,8 @@ src/
 | Module | Owns | Constraints |
 |---|---|---|
 | `src/lib/data.ts` | Supabase reads (countries, visa requirements/types, blog posts, popular routes) and `SITE_URL` | `server-only`; uses the anon Supabase client and public RLS; `SITE_URL` from `process.env.NEXT_PUBLIC_SITE_URL` |
+| `src/lib/supabase/admin.ts` | Server-only service_role client for privileged blog writes | `server-only`; returns null when key/URL missing so `/api/blog-posts` fails closed |
+| `src/app/api/blog-posts/route.ts` | `POST /api/blog-posts` for seo-bot publishing | Bearer `VISAVIEWING_API_TOKEN`, zod payload, 409 duplicate slug, inserts post + `en` translation with rollback |
 | `src/lib/actions/route-search.ts` | `trackRouteSearch()` server action | Validates slugs/locale, calls the `record_route_search` invoker RPC, revalidates the locale home page; never blocks navigation on failure |
 | `src/lib/visa-status.ts` | Shared `VISA_STATUS_TONE` status pill classes | Pure mapping; used by result pages and home route cards |
 | `src/lib/theme.tsx` | Light/dark theme state | Client-only (`'use client'`); uses `localStorage` and `document.documentElement.classList` |
@@ -95,6 +97,7 @@ All routes are flat (no locale prefix):
 | `/visa-types/[country]` | `src/app/visa-types/[country]/page.tsx` | Server metadata + static params + client list (`'use client'` child, `dynamic = "force-dynamic"`) |
 | `/privacy-policy` | `src/app/privacy-policy/page.tsx` | Server component |
 | `/sitemap.xml` | `src/app/sitemap.ts` | Server-side `sitemap()` export, `dynamic = "force-dynamic"` |
+| `POST /api/blog-posts` | `src/app/api/blog-posts/route.ts` | Route handler; bot bearer auth, service_role writes (draft unless `is_published: true`) |
 
 ---
 

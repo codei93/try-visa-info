@@ -5,7 +5,7 @@ import HomePageContent from "@/components/home/HomePageContent";
 export const revalidate = 300;
 
 export const metadata = {
-  title: "TryVisaInfo — Visa requirements, documents & fees",
+  title: "VisaViewing — Visa requirements, documents & fees",
   description:
     "Find visa requirements, documents, fees and processing times for any route.",
   openGraph: {

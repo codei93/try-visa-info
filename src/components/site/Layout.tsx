@@ -29,7 +29,7 @@ function Logo() {
     <Link href={href("/")} className="flex items-center gap-2">
       <img
         src={isDark ? "/assets/logo-dark-mode.png" : "/assets/logo-light-mode.png"}
-        alt="TryVisaInfo"
+        alt="VisaViewing"
         width={200}
         height={68}
         className="block h-auto w-[120px] sm:w-[160px] md:w-[200px]"
@@ -171,7 +171,7 @@ export function Footer() {
         <p className="flex items-start gap-2 text-xs md:col-span-3">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-accent" /> {t("footer.disclaimer")}
         </p>
-        <p className="text-xs md:col-span-3">© 2026 TryVisaInfo. {t("footer.rights")}</p>
+        <p className="text-xs md:col-span-3">© 2026 VisaViewing. {t("footer.rights")}</p>
       </div>
     </footer>
   );

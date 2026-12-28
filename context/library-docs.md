@@ -224,5 +224,7 @@ npm install @tanstack/react-query
 | `NEXT_PUBLIC_SITE_URL` | Site URL for sitemap canonical links and OG image URLs | Browser-safe (`NEXT_PUBLIC_*` prefix, inlined at build time) |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | Browser-safe |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public anon key used with RLS | Browser-safe |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only service_role key for `src/lib/supabase/admin.ts` (blog publish endpoint); `NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY` is accepted only as a legacy fallback | Server-only secret |
+| `VISAVIEWING_API_TOKEN` | Bearer token the seo-bot sends to `POST /api/blog-posts`; empty disables publishing (503) | Server-only secret |
 
 `NEXT_PUBLIC_*` variables are inlined into the browser bundle — only non-secret values belong there.
