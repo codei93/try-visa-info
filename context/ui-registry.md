@@ -124,6 +124,8 @@ npx shadcn@latest add <component>
 |------|---------|
 | `src/lib/supabase/server.ts` | Server Supabase client using the `NEXT_PUBLIC_SUPABASE_ANON_KEY` and public RLS for SSR/build-time reads and the `record_route_search` invoker RPC. The service_role key is never used here. |
 | `src/lib/supabase/client.ts` | Browser Supabase client factory using `NEXT_PUBLIC_SUPABASE_ANON_KEY` for future client-side interactivity. |
+| `src/lib/supabase/admin.ts` | Server-only service_role client (`createAdminClient()`) used exclusively by `POST /api/blog-posts`; returns null when URL/key is missing so the endpoint fails closed. |
+| `src/app/api/blog-posts/route.ts` | Bot publish endpoint: bearer auth (`VISAVIEWING_API_TOKEN`), zod payload validation, duplicate slug 409, inserts draft/published post + `en` translation, returns 201 `{url}`. |
 
 ## Supabase Seed Files
 
@@ -145,7 +147,7 @@ Two files per destination, plus a reset file. Destinations: US, GB, CA, DE, FR, 
 | `visa_requirements` | One row per origin/destination pair (+ optional `type_code`). All detail columns are NULLABLE overrides — NULL means "use `visa_types` default". `status` replaces `visa_required` (`visa-free\|visa-required\|e-visa\|eta\|on-arrival\|not-admitted`). `data_source` (`passport-index\|manual`). `detailed` = hand-verified (drives sitemap/indexing). Baseline rows have `type_code IS NULL`. |
 | `route_searches` | Append-only search event log (`origin_id`, `destination_id`, `created_at`). No user/IP identifiers. Public SELECT + INSERT (check `origin_id <> destination_id`); no update/delete policies. |
 | `popular_routes` (view) | Aggregates `route_searches` into `origin_slug`, `destination_slug`, `search_count`, `last_searched_at`, plus baseline requirement status/details. `security_invoker = true`; inner-joins baseline requirements so cards never 404. |
-| `blog_posts` | Metadata only (cover_url, tags, date, author, published). Translations in separate table. |
+| `blog_posts` | Metadata (cover_url, tags, date, author, published) plus SEO fields `meta_description`, `tldr`, `faqs` (jsonb array), `keyword`, `secondary_keywords`. Translations in separate table. |
 | `blog_post_translations` | Locale-keyed content (slug, title, excerpt, content). `UNIQUE (post_id, locale)` and `UNIQUE (locale, slug)`. RLS exposes only rows whose parent post is `published`. |
 
 RLS: public read-only SELECT on the original 5 tables for `anon` + `authenticated`. `route_searches` additionally allows public INSERT so the app can record anonymous searches; `popular_routes` is a `security_invoker` view over those tables. No insert/update/delete policies on the content tables.
@@ -178,6 +180,7 @@ Migration `supabase/migrations/004_route_searches.sql` adds `route_searches`, th
 | Visa types | `src/app/visa-types/[country]/page.tsx` | `/visa-types/[country]` |
 | Privacy Policy | `src/app/privacy-policy/page.tsx` | `/privacy-policy` |
 | Sitemap | `src/app/sitemap.ts` | `/sitemap.xml` |
+| Blog publish API | `src/app/api/blog-posts/route.ts` | `POST /api/blog-posts` |
 | 404 | `src/app/not-found.tsx` | `/404` |
 | Error | `src/app/error.tsx` | Global error boundary |
 | Root Layout | `src/app/layout.tsx` | All routes |

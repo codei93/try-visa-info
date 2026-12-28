@@ -1,6 +1,6 @@
 # UI Rules
 
-Concise rules for building the try-visa-info UI. These rules cover the most important patterns and constraints to keep the UI consistent without over-specifying every detail.
+Concise rules for building the VisaViewing UI. These rules cover the most important patterns and constraints to keep the UI consistent without over-specifying every detail.
 
 Tokens are documented in `context/ui-tokens.md`. The implementation of every token and component class is in `src/styles.css`.
 
@@ -37,7 +37,7 @@ Role-aware center nav:
 
 - Container: `sticky top-0 z-40 border-b border-border bg-nav shadow-sm backdrop-blur-md`, height `h-16`.
 - Inner: `mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4`.
-- Logo: `Try<span className="text-primary">Visa</span>Info` with Globe2 icon, links to `/`.
+- Logo: `/assets/logo-light-mode.png` / `/assets/logo-dark-mode.png` image, alt "VisaViewing", links to the localized home.
 - Nav links: Home, Blog, About, Contact, Privacy Policy. `text-sm font-medium text-muted-foreground hover:text-foreground`, active state `text-primary`.
 - Right side: LanguageSwitcher (dropdown with EN/FR/ES/AR), ThemeToggle (sun/moon), mobile hamburger menu.
 - Size every lucide icon explicitly (`size={4}` / `size={5}`) — never rely on default stroke sizing.

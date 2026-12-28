@@ -5,11 +5,11 @@ import { isLocale } from "@/lib/messages";
 import { BlogListPageContent } from "@/components/blog/BlogListPageContent";
 
 export const metadata = {
-  title: "Visa Guides & Travel Tips | TryVisaInfo Blog",
+  title: "Visa Guides & Travel Tips | VisaViewing Blog",
   description:
     "Expert visa guides, tips and travel information for travelers from Africa, Asia, Latin America and beyond.",
   openGraph: {
-    title: "Visa Guides & Travel Tips | TryVisaInfo Blog",
+    title: "Visa Guides & Travel Tips | VisaViewing Blog",
     description:
       "Expert visa guides, tips and travel information for travelers worldwide.",
     type: "website",

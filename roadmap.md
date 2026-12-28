@@ -1,4 +1,4 @@
-# TryVisaInfo roadmap
+# VisaViewing roadmap
 
 - [x] Scaffold app (design system, i18n, theme, data, layout components)
 - [x] Pages: home, visa result, visa types, blog list/post, about, contact, privacy, sitemap

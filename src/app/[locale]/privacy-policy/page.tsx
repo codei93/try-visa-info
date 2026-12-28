@@ -1,10 +1,10 @@
 export const metadata = {
-  title: "Privacy Policy | TryVisaInfo",
+  title: "Privacy Policy | VisaViewing",
   description:
-    "How TryVisaInfo uses cookies, analytics and Google AdSense, and how to opt out of personalized ads.",
+    "How VisaViewing uses cookies, analytics and Google AdSense, and how to opt out of personalized ads.",
   openGraph: {
-    title: "Privacy Policy | TryVisaInfo",
-    description: "Cookies, analytics and advertising on TryVisaInfo.",
+    title: "Privacy Policy | VisaViewing",
+    description: "Cookies, analytics and advertising on VisaViewing.",
     type: "website",
   },
   twitter: {
@@ -52,7 +52,7 @@ export default function Privacy() {
         .
       </p>
       <h2 className="text-2xl font-bold">Contact</h2>
-      <p>Questions about this policy? Email hello@tryvisainfo.com.</p>
+      <p>Questions about this policy? Email hello@visaview.com.</p>
     </div>
   );
 }

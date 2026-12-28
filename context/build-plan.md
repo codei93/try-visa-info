@@ -37,7 +37,7 @@ Migrated from Vite/TanStack Start to Next.js 16 App Router.
 
 ### 02 Context Files Rewrite — IN PROGRESS
 
-Rewriting all context files to match the actual `try-visa-info` project (replacing DutyPricing content).
+Rewriting all context files to match the actual `visaviewing` project (replacing DutyPricing content).
 
 Files to update:
 - `AGENTS.md` — master instructions (done)

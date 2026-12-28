@@ -130,6 +130,12 @@ export interface BlogPost {
   updated_at: string;
 }
 
+// One structured FAQ stored on a bot-published blog post.
+export interface BlogFaq {
+  question: string;
+  answer: string;
+}
+
 // Raw database row for blog_posts (snake_case columns from Supabase)
 export interface BlogPostRow {
   id: string;
@@ -141,6 +147,11 @@ export interface BlogPostRow {
   related_origin_id: string | null;
   related_destination_id: string | null;
   published: boolean;
+  meta_description: string | null;
+  tldr: string | null;
+  faqs: BlogFaq[];
+  keyword: string | null;
+  secondary_keywords: string[];
   created_at: string;
   updated_at: string;
 }

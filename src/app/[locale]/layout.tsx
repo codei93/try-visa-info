@@ -13,7 +13,7 @@ import { SITE_URL } from "@/lib/data";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "TryVisaInfo — Visa requirements, documents & fees",
+  title: "VisaViewing — Visa requirements, documents & fees",
   description:
     "Find visa requirements, documents, fees and processing times for any route.",
   openGraph: {

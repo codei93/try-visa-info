@@ -10,7 +10,7 @@ Update this file after every completed feature. Any AI agent reading this should
 
 **Workstream:** Supabase integration + route restructure + seed data + template + override — **complete**
 
-**Last completed:** Navbar active state now follows the current locale-aware route. `src/components/site/Layout.tsx` uses `usePathname()` and marks Home only on the localized homepage, Blog on `/blog` and nested post pages, and About/Contact on their exact routes; active links get `text-primary`, mobile gets `bg-muted text-primary`, and every active link exposes `aria-current="page"`. Other pages (visa-types, results, privacy) leave the nav unhighlighted. `tsc`, targeted eslint and `npm run build` pass. Full-repo eslint still reports pre-existing errors in unrelated files.
+**Last completed:** seo-bot publish endpoint + SEO blog fields. Added migration `005_blog_post_seo_fields.sql` (`meta_description`, `tldr`, `faqs` jsonb array, `keyword`, `secondary_keywords` on `blog_posts`), `src/lib/supabase/admin.ts` (server-only service_role client), and `POST /api/blog-posts` (`src/app/api/blog-posts/route.ts`) with zod validation, fail-closed 503 when `VISAVIEWING_API_TOKEN`/service key is missing, timing-safe bearer compare, 409 duplicate English slug, origin/destination slug → country lookup, post + English translation insert with rollback, cover fallback, and blog path revalidation. `src/types/database.ts` updated with `BlogFaq` and new row fields. `npx tsc --noEmit` and targeted eslint pass; `next build` compiles and typechecks but page-data collection fails in this environment because the Supabase host does not resolve. Migration 005 is written and pending live apply.
 
 **Previous (popular routes):** Home-page "Popular routes" is now driven by real searches. `SearchWidget` records complete origin→destination searches through a server action; the anon-safe `record_route_search` invoker RPC appends to `route_searches`, and the `popular_routes` view aggregates counts after an inner join to baseline requirements. `getPopularRoutes()` returns the top 12 with `search_count >= 3`, ordered by count then recency, and the home section is hidden entirely until at least one route qualifies. Tracking failures never block navigation. Home cards and the result page now share `VISA_STATUS_TONE` from `src/lib/visa-status.ts`. Migration `004_route_searches.sql` applied live.
 
@@ -59,6 +59,7 @@ Update this file after every completed feature. Any AI agent reading this should
 | 30 | Home page — search-driven popular routes: append-only `route_searches` log, `popular_routes` aggregate view, `>= 3` threshold, top 12, hidden until data qualifies | Phase 3 | done |
 | 31 | Search tracking — `SearchWidget` → server action → invoker RPC, locale home revalidation, shared `VISA_STATUS_TONE` | Phase 3 | done |
 | 32 | Navbar — locale-aware active state for Home/Blog/About/Contact with `aria-current`, nested Blog routes, mobile active styling | Phase 3 | done |
+| 33 | seo-bot publish endpoint — migration `005_blog_post_seo_fields.sql` (pending live apply), server-only admin client, `POST /api/blog-posts` with bearer auth/zod/409 duplicate/rollback | Phase 3 | done (code) |
 
 ---
 

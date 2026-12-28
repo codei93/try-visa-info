@@ -1,5 +1,5 @@
 {
-  "name": "try-visa-info",
+  "name": "visaviewing",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "export:facts": "node scripts/export-seo-facts.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
