@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — Supabase initial schema (re-runnable)
+-- visaviewing — Supabase initial schema (re-runnable)
 -- Template + override model: visa_types = default per destination,
 -- visa_requirements = nullable overrides per origin/destination/type.
 -- Four core tables + blog_post_translations for i18n.

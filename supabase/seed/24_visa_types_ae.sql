@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — Seed data: UAE visa types (24_visa_types_ae.sql)
+-- visaviewing — Seed data: UAE visa types (24_visa_types_ae.sql)
 -- Visa types from UAE ICP / GDRFA
 -- Re-runnable: ON CONFLICT (destination_id, code) DO UPDATE SET
 -- FK lookup via (select id from countries where iso_code = 'AE')

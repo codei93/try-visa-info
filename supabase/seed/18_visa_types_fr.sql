@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — Seed data: France visa types (18_visa_types_fr.sql)
+-- visaviewing — Seed data: France visa types (18_visa_types_fr.sql)
 -- Visa types from France-Visas / EUR-Lex Regulation 2018/1806
 -- Re-runnable: ON CONFLICT (destination_id, code) DO UPDATE SET
 -- FK lookup via (select id from countries where iso_code = 'FR')

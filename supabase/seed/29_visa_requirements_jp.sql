@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — Seed data: JP visa requirements (29_visa_requirements_jp.sql)
+-- visaviewing — Seed data: JP visa requirements (29_visa_requirements_jp.sql)
 -- Baseline origin -> JP status for every origin in scope.
 -- Rows use type_code = NULL (the general origin->destination rule). Detailed
 -- type-specific overrides, if any, would carry a type_code.

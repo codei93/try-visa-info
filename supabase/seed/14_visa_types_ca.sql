@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — Seed data: Canada visa types (14_visa_types_ca.sql)
+-- visaviewing — Seed data: Canada visa types (14_visa_types_ca.sql)
 -- Visa types from canada.ca / IRCC
 -- Re-runnable: ON CONFLICT (destination_id, code) DO UPDATE SET
 -- FK lookup via (select id from countries where iso_code = 'CA')

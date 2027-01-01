@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — Seed data: China visa types (30_visa_types_cn.sql)
+-- visaviewing — Seed data: China visa types (30_visa_types_cn.sql)
 -- Visa types from China NIA / MFA (coa.gov.cn, en.nia.gov.cn)
 -- Re-runnable: ON CONFLICT (destination_id, code) DO UPDATE SET
 -- FK lookup via (select id from countries where iso_code = 'CN')

@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — Seed data: US visa types (10_visa_types_us.sql)
+-- visaviewing — Seed data: US visa types (10_visa_types_us.sql)
 -- Nonimmigrant + immigrant categories from travel.state.gov.
 -- Includes the most-used temporary visas and the main permanent (green card)
 -- categories. Immigrant visas have no maximum stay (NULL = permanent).

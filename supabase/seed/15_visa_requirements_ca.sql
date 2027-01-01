@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — Seed data: CA visa requirements (15_visa_requirements_ca.sql)
+-- visaviewing — Seed data: CA visa requirements (15_visa_requirements_ca.sql)
 -- Baseline origin -> CA status for every origin in scope.
 -- Rows use type_code = NULL (the general origin->destination rule). Detailed
 -- type-specific overrides, if any, would carry a type_code.

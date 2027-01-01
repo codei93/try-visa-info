@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — Seed data: UK visa types (12_visa_types_gb.sql)
+-- visaviewing — Seed data: UK visa types (12_visa_types_gb.sql)
 -- Visa types from gov.uk
 -- Re-runnable: ON CONFLICT (destination_id, code) DO UPDATE SET
 -- FK lookup via (select id from countries where iso_code = 'GB')

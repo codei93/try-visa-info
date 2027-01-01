@@ -169,9 +169,6 @@ export async function POST(request: Request) {
       related_origin_id: originId,
       related_destination_id: destinationId,
       published: data.is_published === true,
-      meta_description: data.meta_description ?? null,
-      tldr: data.tldr ?? null,
-      faqs: data.faqs,
       keyword: data.keyword ?? null,
       secondary_keywords: data.secondary_keywords,
     })
@@ -196,6 +193,9 @@ export async function POST(request: Request) {
         tldr: data.tldr,
         content: data.content ?? "",
       }),
+      meta_description: data.meta_description ?? null,
+      tldr: data.tldr ?? null,
+      faqs: data.faqs,
       content: data.content,
     });
   if (translationError) {

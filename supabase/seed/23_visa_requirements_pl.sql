@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — Seed data: PL visa requirements (23_visa_requirements_pl.sql)
+-- visaviewing — Seed data: PL visa requirements (23_visa_requirements_pl.sql)
 -- Baseline origin -> PL status for every origin in scope.
 -- Rows use type_code = NULL (the general origin->destination rule). Detailed
 -- type-specific overrides, if any, would carry a type_code.

@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — Seed data: Japan visa types (28_visa_types_jp.sql)
+-- visaviewing — Seed data: Japan visa types (28_visa_types_jp.sql)
 -- Visa types from MOFA Japan (mofa.go.jp)
 -- Re-runnable: ON CONFLICT (destination_id, code) DO UPDATE SET
 -- FK lookup via (select id from countries where iso_code = 'JP')

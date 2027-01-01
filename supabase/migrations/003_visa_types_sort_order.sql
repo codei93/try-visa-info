@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — Visa type display order + primary template (003)
+-- visaviewing — Visa type display order + primary template (003)
 -- A destination now exposes many visa types, so the app can no longer rely on
 -- alphabetical code order to pick the "default" template for a baseline
 -- (type_code IS NULL) visa_requirements row.

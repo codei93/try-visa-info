@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — Seed data: AE visa requirements (25_visa_requirements_ae.sql)
+-- visaviewing — Seed data: AE visa requirements (25_visa_requirements_ae.sql)
 -- Baseline origin -> AE status for every origin in scope.
 -- Rows use type_code = NULL (the general origin->destination rule). Detailed
 -- type-specific overrides, if any, would carry a type_code.

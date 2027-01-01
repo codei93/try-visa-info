@@ -147,8 +147,8 @@ Two files per destination, plus a reset file. Destinations: US, GB, CA, DE, FR, 
 | `visa_requirements` | One row per origin/destination pair (+ optional `type_code`). All detail columns are NULLABLE overrides — NULL means "use `visa_types` default". `status` replaces `visa_required` (`visa-free\|visa-required\|e-visa\|eta\|on-arrival\|not-admitted`). `data_source` (`passport-index\|manual`). `detailed` = hand-verified (drives sitemap/indexing). Baseline rows have `type_code IS NULL`. |
 | `route_searches` | Append-only search event log (`origin_id`, `destination_id`, `created_at`). No user/IP identifiers. Public SELECT + INSERT (check `origin_id <> destination_id`); no update/delete policies. |
 | `popular_routes` (view) | Aggregates `route_searches` into `origin_slug`, `destination_slug`, `search_count`, `last_searched_at`, plus baseline requirement status/details. `security_invoker = true`; inner-joins baseline requirements so cards never 404. |
-| `blog_posts` | Metadata (cover_url, tags, date, author, published) plus SEO fields `meta_description`, `tldr`, `faqs` (jsonb array), `keyword`, `secondary_keywords`. Translations in separate table. |
-| `blog_post_translations` | Locale-keyed content (slug, title, excerpt, content). `UNIQUE (post_id, locale)` and `UNIQUE (locale, slug)`. RLS exposes only rows whose parent post is `published`. |
+| `blog_posts` | Post-level metadata (cover_url, tags, date, author, published) plus keyword tracking `keyword`, `secondary_keywords`. Translations in separate table. |
+| `blog_post_translations` | Locale-keyed content and SEO (slug, title, excerpt, meta_description, tldr, faqs jsonb array, content). `UNIQUE (post_id, locale)` and `UNIQUE (locale, slug)`. RLS exposes only rows whose parent post is `published`. |
 
 RLS: public read-only SELECT on the original 5 tables for `anon` + `authenticated`. `route_searches` additionally allows public INSERT so the app can record anonymous searches; `popular_routes` is a `security_invoker` view over those tables. No insert/update/delete policies on the content tables.
 

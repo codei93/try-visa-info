@@ -147,9 +147,6 @@ export interface BlogPostRow {
   related_origin_id: string | null;
   related_destination_id: string | null;
   published: boolean;
-  meta_description: string | null;
-  tldr: string | null;
-  faqs: BlogFaq[];
   keyword: string | null;
   secondary_keywords: string[];
   created_at: string;
@@ -163,6 +160,9 @@ export interface BlogPostTranslation {
   slug: string;
   title: string;
   excerpt: string;
+  meta_description: string | null;
+  tldr: string | null;
+  faqs: BlogFaq[];
   content: string;
   created_at: string;
   updated_at: string;

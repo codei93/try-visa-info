@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — Seed data: Saudi Arabia visa types (26_visa_types_sa.sql)
+-- visaviewing — Seed data: Saudi Arabia visa types (26_visa_types_sa.sql)
 -- Visa types from visa.visitsaudi.com
 -- Re-runnable: ON CONFLICT (destination_id, code) DO UPDATE SET
 -- FK lookup via (select id from countries where iso_code = 'SA')

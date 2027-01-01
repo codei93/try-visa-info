@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — Reset visa data (00_reset_visa_data.sql)
+-- visaviewing — Reset visa data (00_reset_visa_data.sql)
 -- DESTRUCTIVE. Run this ONCE before re-seeding the refactored per-destination
 -- visa type + requirement files.
 --

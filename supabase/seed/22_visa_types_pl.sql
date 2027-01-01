@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — Seed data: Poland visa types (22_visa_types_pl.sql)
+-- visaviewing — Seed data: Poland visa types (22_visa_types_pl.sql)
 -- Visa types from Polish Ministry of Foreign Affairs / EUR-Lex Regulation 2018/1806
 -- Re-runnable: ON CONFLICT (destination_id, code) DO UPDATE SET
 -- FK lookup via (select id from countries where iso_code = 'PL')

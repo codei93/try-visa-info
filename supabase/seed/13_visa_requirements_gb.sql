@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — Seed data: GB visa requirements (13_visa_requirements_gb.sql)
+-- visaviewing — Seed data: GB visa requirements (13_visa_requirements_gb.sql)
 -- Baseline origin -> GB status for every origin in scope.
 -- Rows use type_code = NULL (the general origin->destination rule). Detailed
 -- type-specific overrides, if any, would carry a type_code.

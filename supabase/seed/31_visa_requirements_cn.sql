@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — Seed data: CN visa requirements (31_visa_requirements_cn.sql)
+-- visaviewing — Seed data: CN visa requirements (31_visa_requirements_cn.sql)
 -- Baseline origin -> CN status for every origin in scope.
 -- Rows use type_code = NULL (the general origin->destination rule). Detailed
 -- type-specific overrides, if any, would carry a type_code.

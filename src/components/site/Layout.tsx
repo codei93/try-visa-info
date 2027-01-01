@@ -28,7 +28,7 @@ function Logo() {
   return (
     <Link href={href("/")} className="flex items-center gap-2">
       <img
-        src={isDark ? "/assets/logo-dark-mode.png" : "/assets/logo-light-mode.png"}
+        src={isDark ? "/assets/logo-dark-mode.png?v=2" : "/assets/logo-light-mode.png?v=2"}
         alt="VisaViewing"
         width={200}
         height={68}

@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — route search tracking (re-runnable)
+-- visaviewing — route search tracking (re-runnable)
 -- One row per completed origin -> destination search. The popular_routes view
 -- aggregates these rows; no user identifiers or IP addresses are stored.
 -- ============================================================================
