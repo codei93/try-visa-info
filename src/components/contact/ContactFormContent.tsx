@@ -16,7 +16,7 @@ export function ContactFormContent() {
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const body = `${form.message}\n\n— ${form.name} (${form.email})`;
-    const CONTACT_EMAIL = "hello@tryvisainfo.com";
+    const CONTACT_EMAIL = "hello@visaview.com";
     window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(form.subject)}&body=${encodeURIComponent(body)}`;
   };
   return (

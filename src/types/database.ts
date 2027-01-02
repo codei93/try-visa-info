@@ -44,12 +44,14 @@ export interface VisaType {
   default_mandatory_docs: Record<Locale, string[]>;
   default_supporting_docs: Record<Locale, string[]>;
   default_steps: Record<Locale, string[]>;
-  fee_amount: number;
-  fee_currency: string;
-  apply_url: string;
-  embassy_url: string;
+  fee_amount: number | null;
+  fee_currency: string | null;
+  apply_url: string | null;
+  embassy_url: string | null;
   source_url: string | null;
   last_verified: string | null;
+  sort_order: number;
+  is_primary: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -128,6 +130,20 @@ export interface BlogPost {
   updated_at: string;
 }
 
+// One server-paginated window of blog posts plus the totals the pager needs.
+export interface BlogPostsPage {
+  posts: BlogPost[];
+  total: number;
+  totalPages: number;
+  page: number;
+}
+
+// One structured FAQ stored on a bot-published blog post.
+export interface BlogFaq {
+  question: string;
+  answer: string;
+}
+
 // Raw database row for blog_posts (snake_case columns from Supabase)
 export interface BlogPostRow {
   id: string;
@@ -139,6 +155,8 @@ export interface BlogPostRow {
   related_origin_id: string | null;
   related_destination_id: string | null;
   published: boolean;
+  keyword: string | null;
+  secondary_keywords: string[];
   created_at: string;
   updated_at: string;
 }
@@ -150,6 +168,9 @@ export interface BlogPostTranslation {
   slug: string;
   title: string;
   excerpt: string;
+  meta_description: string | null;
+  tldr: string | null;
+  faqs: BlogFaq[];
   content: string;
   created_at: string;
   updated_at: string;
@@ -166,4 +187,24 @@ export interface BlogPostWithTranslation {
   created_at: string;
   updated_at: string;
   blog_posts: BlogPostRow;
+}
+
+// ----------------------------------------------------------------------------
+// popular_routes (aggregated route_searches view)
+// ----------------------------------------------------------------------------
+
+/**
+ * A route ranked by completed origin -> destination searches. Rows come from
+ * the public.popular_routes view, which only exposes pairs that still have a
+ * baseline visa_requirements row, so every card links to a real page.
+ */
+export interface PopularRoute {
+  origin_slug: string;
+  destination_slug: string;
+  search_count: number;
+  last_searched_at: string;
+  status: VisaStatus;
+  visa_free_days: number | null;
+  detailed: boolean;
+  last_verified: string | null;
 }

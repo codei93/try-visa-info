@@ -1,32 +1,78 @@
 import "server-only";
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { supabase } from "@/lib/supabase/server";
+import { hydrateBlogPost } from "@/lib/hydrate";
 import type {
   Country,
   VisaType,
   VisaRequirement,
   BlogPostWithTranslation,
+  BlogPostsPage,
   Locale,
+  PopularRoute,
 } from "@/types/database";
 
 export const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
-/** Featured routes shown on the homepage (every pair must exist in the database). */
-export const popularRoutes: [string, string][] = [
-  ["uganda", "usa"],
-  ["nigeria", "uk"],
-  ["ghana", "canada"],
-  ["kenya", "germany"],
-  ["philippines", "japan"],
-  ["india", "uae"],
-  ["pakistan", "saudi-arabia"],
-  ["egypt", "france"],
-  ["bangladesh", "switzerland"],
-  ["south-africa", "poland"],
-  ["ethiopia", "china"],
-  ["tanzania", "japan"],
-];
+/** Minimum completed searches before a route is treated as popular. */
+export const POPULAR_MIN_SEARCHES = 3;
+
+/** Number of blog cards shown per page on the server-paginated /blog index. */
+export const POSTS_PER_PAGE = 6;
+
+// List-only translation columns — the full Markdown body is omitted so list
+// pages do not pull every article's content.
+const BLOG_LIST_SELECT = `
+  id,
+  post_id,
+  locale,
+  slug,
+  title,
+  excerpt,
+  created_at,
+  updated_at,
+  blog_posts!inner (
+    id,
+    cover_url,
+    tags,
+    date,
+    read_time,
+    author,
+    related_origin_id,
+    related_destination_id,
+    published,
+    created_at,
+    updated_at
+  )
+`;
+
+/**
+ * Top routes by completed origin -> destination searches. The popular_routes
+ * view already filters to pairs with a baseline requirement, so every card
+ * links to a real page. Returns fewer than `limit` (or none) until enough
+ * searches accumulate; the home page hides the section when the list is empty.
+ */
+export async function getPopularRoutes(limit = 12): Promise<PopularRoute[]> {
+  const { data, error } = await supabase
+    .from("popular_routes")
+    .select(
+      "origin_slug,destination_slug,search_count,last_searched_at,status,visa_free_days,detailed,last_verified"
+    )
+    .gte("search_count", POPULAR_MIN_SEARCHES)
+    .order("search_count", { ascending: false })
+    .order("last_searched_at", { ascending: false })
+    .limit(limit);
+
+  if (error) {
+    // A missing/empty view should degrade to an empty section, not a 500.
+    console.error("Failed to load popular routes:", error.message);
+    return [];
+  }
+
+  return (data ?? []) as PopularRoute[];
+}
 
 export async function getOrigins(): Promise<Country[]> {
   const { data, error } = await supabase
@@ -61,7 +107,10 @@ export const getCountry = cache(async (slug: string): Promise<Country | null> =>
 
 export const getDestination = getCountry;
 
-/** All visa types of a destination (the templates), ordered by code. */
+/**
+ * All visa types of a destination (the templates), ordered by the seed's
+ * sort_order then code. Order matters: the first item is the fallback template.
+ */
 export const getVisaTypes = cache(async (dest: string): Promise<VisaType[]> => {
   const destCountry = await getCountry(dest);
   if (!destCountry) return [];
@@ -69,7 +118,8 @@ export const getVisaTypes = cache(async (dest: string): Promise<VisaType[]> => {
     .from("visa_types")
     .select("*")
     .eq("destination_id", destCountry.id)
-    .order("code");
+    .order("sort_order", { ascending: true })
+    .order("code", { ascending: true });
   if (error) throw error;
   return (data ?? []) as VisaType[];
 });
@@ -97,7 +147,12 @@ export const getRequirement = cache(
     if (error || !row) return null;
 
     const types = await getVisaTypes(d.slug);
-    const type = types.find((x) => x.code === row.type_code) ?? types[0];
+    // Prefer the destination's explicitly primary template, then the first by
+    // sort_order. Never rely on alphabetical code order for the baseline row.
+    const type =
+      types.find((x) => x.code === row.type_code) ??
+      types.find((x) => x.is_primary) ??
+      types[0];
 
     const resolved: VisaRequirement = {
       id: row.id,
@@ -267,3 +322,63 @@ export async function getBlogPosts(locale: Locale = "en"): Promise<BlogPostWithT
         new Date(a.blog_posts.date).getTime()
     ) as BlogPostWithTranslation[];
 }
+
+/**
+ * One server-paginated window of published blog posts for a locale, newest
+ * first. Filtering and paging happen in Postgres via `.range()` plus an exact
+ * head count, so the index scales past PostgREST's 1000-row response cap.
+ *
+ * `React.cache` dedupes within a render; `unstable_cache` shares each
+ * (locale, page) window across requests for an hour or until the `blog` tag is
+ * revalidated by the publish endpoint.
+ */
+export const getBlogPostsPage = cache(
+  async (locale: Locale = "en", page = 1): Promise<BlogPostsPage> => {
+    const safePage = Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
+
+    return unstable_cache(
+      async () => {
+        const from = (safePage - 1) * POSTS_PER_PAGE;
+        const to = from + POSTS_PER_PAGE - 1;
+        const { data, error, count } = await supabase
+          .from("blog_post_translations")
+          .select(BLOG_LIST_SELECT, { count: "exact" })
+          .eq("locale", locale)
+          .eq("blog_posts.published", true)
+          .order("date", { referencedTable: "blog_posts", ascending: false })
+          .range(from, to);
+
+        // PostgREST returns PGRST103 when the requested offset is past the
+        // last row (e.g. a deep page URL). Treat that as an empty page instead
+        // of a 500, fetching the total with a head count.
+        if (error?.code === "PGRST103") {
+          const counted = await supabase
+            .from("blog_post_translations")
+            .select("id, blog_posts!inner(id)", { count: "exact", head: true })
+            .eq("locale", locale)
+            .eq("blog_posts.published", true);
+          if (counted.error) throw counted.error;
+          const total = counted.count ?? 0;
+          return {
+            posts: [],
+            total,
+            totalPages: Math.ceil(total / POSTS_PER_PAGE),
+            page: safePage,
+          };
+        }
+        if (error) throw error;
+
+        const total = count ?? 0;
+        const rows = (data ?? []) as unknown as BlogPostWithTranslation[];
+        return {
+          posts: rows.map((post) => hydrateBlogPost(post, locale)),
+          total,
+          totalPages: Math.ceil(total / POSTS_PER_PAGE),
+          page: safePage,
+        };
+      },
+      ["blog:page", locale, String(safePage)],
+      { tags: ["blog"], revalidate: 3600 }
+    )();
+  }
+);

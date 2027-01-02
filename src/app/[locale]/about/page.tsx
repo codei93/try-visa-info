@@ -3,11 +3,11 @@ import { Button } from "@/components/ui/button";
 import { Disclaimer } from "@/components/site/Layout";
 
 export const metadata = {
-  title: "About TryVisaInfo — How We Source Visa Data",
+  title: "About VisaViewing — How We Source Visa Data",
   description:
-    "TryVisaInfo helps travelers worldwide navigate visa requirements. Learn how our data is sourced and verified.",
+    "VisaViewing helps travelers worldwide navigate visa requirements. Learn how our data is sourced and verified.",
   openGraph: {
-    title: "About TryVisaInfo",
+    title: "About VisaViewing",
     description: "Helping travelers worldwide navigate visa requirements.",
     type: "website",
   },
@@ -28,7 +28,7 @@ export default async function About({
       </h1>
       <p className="text-lg text-muted-foreground">
         Visa rules are scattered across dozens of embassy, consulate and immigration websites.
-        TryVisaInfo brings them together in one clear page per route — documents, fees, timelines
+        VisaViewing brings them together in one clear page per route — documents, fees, timelines
         and steps.
       </p>
       <h2 className="text-2xl font-bold">How our data is sourced</h2>

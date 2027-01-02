@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Languages, Menu, Moon, Sun, X, AlertTriangle } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useI18n, locales, type TKey } from "@/lib/i18n";
@@ -27,10 +28,11 @@ function Logo() {
   return (
     <Link href={href("/")} className="flex items-center gap-2">
       <img
-        src={isDark ? "/assets/logo-dark-mode.png" : "/assets/logo-light-mode.png"}
-        alt="TryVisaInfo"
+        src={isDark ? "/assets/logo-dark-mode.png?v=2" : "/assets/logo-light-mode.png?v=2"}
+        alt="VisaViewing"
         width={200}
-        className="block h-auto"
+        height={68}
+        className="block h-auto w-[120px] sm:w-[160px] md:w-[200px]"
         loading="eager"
         decoding="async"
       />
@@ -59,7 +61,8 @@ function LanguageSwitcher() {
         aria-label="Change language"
         className="flex h-9 items-center gap-1.5 rounded-md border border-border px-2.5 text-sm font-medium hover:bg-muted"
       >
-        <Languages className="size-4" /> {locale.toUpperCase()}
+        <Languages className="size-4" />
+        <span className="hidden sm:inline">{locale.toUpperCase()}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {locales.map((l) => (
@@ -78,23 +81,38 @@ function LanguageSwitcher() {
 
 export function Navbar() {
   const { t, href } = useI18n();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
+
+  const isActive = (to: string) => {
+    const target = href(to);
+    const current = pathname.replace(/\/+$/, "") || "/";
+    return to === "/" ? current === target : current === target || current.startsWith(`${target}/`);
+  };
+
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-nav shadow-sm backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4">
         <Logo />
         <nav className="hidden items-center gap-1 lg:flex">
-          {navLinks.map((l) => (
-            <Link
-              key={l.to}
-              href={href(l.to)}
-              className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
-            >
-              {t(l.key)}
-            </Link>
-          ))}
+          {navLinks.map((l) => {
+            const active = isActive(l.to);
+            return (
+              <Link
+                key={l.to}
+                href={href(l.to)}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground",
+                  active && "text-primary hover:text-primary",
+                )}
+              >
+                {t(l.key)}
+              </Link>
+            );
+          })}
         </nav>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <LanguageSwitcher />
           <ThemeToggle />
           <button
@@ -108,16 +126,23 @@ export function Navbar() {
       </div>
       {open && (
         <nav className="border-t border-border px-4 py-2 lg:hidden">
-          {navLinks.map((l) => (
-            <Link
-              key={l.to}
-              href={href(l.to)}
-              onClick={() => setOpen(false)}
-              className="block rounded-md px-3 py-2 text-sm font-medium hover:bg-muted"
-            >
-              {t(l.key)}
-            </Link>
-          ))}
+          {navLinks.map((l) => {
+            const active = isActive(l.to);
+            return (
+              <Link
+                key={l.to}
+                href={href(l.to)}
+                onClick={() => setOpen(false)}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "block rounded-md px-3 py-2 text-sm font-medium hover:bg-muted",
+                  active && "bg-muted text-primary",
+                )}
+              >
+                {t(l.key)}
+              </Link>
+            );
+          })}
         </nav>
       )}
     </header>
@@ -146,7 +171,7 @@ export function Footer() {
         <p className="flex items-start gap-2 text-xs md:col-span-3">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-accent" /> {t("footer.disclaimer")}
         </p>
-        <p className="text-xs md:col-span-3">© 2026 TryVisaInfo. {t("footer.rights")}</p>
+        <p className="text-xs md:col-span-3">© 2026 VisaViewing. {t("footer.rights")}</p>
       </div>
     </footer>
   );

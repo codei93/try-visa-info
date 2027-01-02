@@ -119,14 +119,20 @@ npm install @tanstack/react-query
 ```
 
 **Query client:**
-- `QueryProvider` in `src/components/providers/query-provider.tsx` — mounted once in `src/app/layout.tsx`.
+- `getQueryClient()` in `src/lib/query/get-query-client.ts` — returns a fresh `QueryClient` per request on the server and a browser singleton in the client (`staleTime: 60s`, pending queries dehydrated).
+- `QueryProvider` in `src/components/providers/query-provider.tsx` calls `getQueryClient()` and is mounted once in `src/app/[locale]/layout.tsx`.
 - Don't double-mount providers per page.
+
+**Server prefetch + hydration pattern (blog index):**
+- Server page parses URL state (`searchParams`), calls `queryClient.prefetchQuery({ queryKey: postsKeys.page(locale, page), queryFn: () => getBlogPostsPage(locale, page) })`, then wraps the client component in `<HydrationBoundary state={dehydrate(queryClient)}>`.
+- The query key in `src/lib/query/keys.ts` must match byte-for-byte between server prefetch and client hook or hydration silently misses.
+- Client hooks live in `src/lib/queries/hooks.ts`; fetchers live in `src/lib/queries/fetchers.ts` and call `/api/*` route handlers (e.g. `GET /api/posts?locale=&page=`).
 
 **Rules:**
 - All query hooks live in a central location and are prefixed `use`.
 - Fetchers call API endpoints, never import server-only modules into client code.
 - Mutations use `useMutation` — never POST/PUT/DELETE inline in components.
-- Show skeleton states while `isLoading`; show an error state when `isError`.
+- Show loading states while `isLoading`; show an error state when `isError`.
 
 ---
 
@@ -164,6 +170,21 @@ npm install @tanstack/react-query
 
 ---
 
+## react-markdown + remark-gfm
+
+**Install:**
+```bash
+npm install react-markdown remark-gfm
+```
+
+**Usage:**
+- Render blog post blocks with `<ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>` in `src/components/blog/BlogPostPageContent.tsx`.
+- Content is stored as Markdown in `blog_post_translations.content`; `hydrateBlogPost()` splits it on `\n\n` into blocks.
+- Map headings, paragraphs, links, blockquotes, lists, code and tables to semantic-token Tailwind classes. No `rehype-raw` — raw HTML stays escaped.
+- Internal links (`NEXT_PUBLIC_SITE_URL` host) open in the same tab; external links get `target="_blank" rel="noopener noreferrer"`.
+
+---
+
 ## lucide-react
 
 **Package:** `lucide-react`
@@ -198,12 +219,33 @@ npm install @tanstack/react-query
 
 ---
 
+## Supabase (server-only reads + anonymous search log)
+
+**Packages:** `@supabase/supabase-js`, `@supabase/ssr`, `server-only`
+
+**Client:**
+- `src/lib/supabase/server.ts` exports a `server-only` client using `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+- Never use the service_role key here; the public RLS policies are the security boundary.
+- Do not import the server client into client components.
+
+**Schema patterns:**
+- Content tables (`countries`, `visa_types`, `visa_requirements`, blog tables) are public read-only via RLS.
+- `route_searches` is an append-only anonymous event log. Public roles may SELECT and INSERT (with `origin_id <> destination_id`); there are no update/delete policies.
+- `popular_routes` is a `security_invoker = true` view that aggregates searches and inner-joins baseline requirements. Query it through `getPopularRoutes()`.
+- `record_route_search(origin_slug, destination_slug)` is `SECURITY INVOKER`, not `SECURITY DEFINER`; it inserts into the event log under the caller's RLS. Keep privileged functions out of exposed schemas.
+
+**Migrations:** apply SQL through the project's existing Supabase flow (`supabase db query --linked -f <file>` or the pooler `psql` flow). Add new migrations under `supabase/migrations/` using the next sequential number.
+
+---
+
 ## Environment Variables
 
 | Variable | Purpose | Exposure |
 |---|---|---|
 | `NEXT_PUBLIC_SITE_URL` | Site URL for sitemap canonical links and OG image URLs | Browser-safe (`NEXT_PUBLIC_*` prefix, inlined at build time) |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | Browser-safe |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public anon key used with RLS | Browser-safe |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only service_role key for `src/lib/supabase/admin.ts` (blog publish endpoint); `NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY` is accepted only as a legacy fallback | Server-only secret |
+| `VISAVIEWING_API_TOKEN` | Bearer token the seo-bot sends to `POST /api/blog-posts`; empty disables publishing (503) | Server-only secret |
 
 `NEXT_PUBLIC_*` variables are inlined into the browser bundle — only non-secret values belong there.
-
-No Supabase, no database credentials, no API keys required.

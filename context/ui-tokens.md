@@ -1,6 +1,6 @@
 # UI Tokens
 
-Design tokens for try-visa-info. All colors, typography, spacing, and component values. Use these exact values throughout the codebase — never hardcode colors or use raw Tailwind color classes in components.
+Design tokens for VisaViewing. All colors, typography, spacing, and component values. Use these exact values throughout the codebase — never hardcode colors or use raw Tailwind color classes in components.
 
 > **Source of truth:** `src/styles.css`. Every value in this document lives in that file. If they ever disagree, `src/styles.css` wins.
 

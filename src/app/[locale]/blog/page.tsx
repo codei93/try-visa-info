@@ -1,15 +1,17 @@
 import { notFound } from "next/navigation";
-import { getBlogPosts } from "@/lib/data";
-import { hydrateBlogPost } from "@/lib/hydrate";
+import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
+import { getBlogPostsPage } from "@/lib/data";
 import { isLocale } from "@/lib/messages";
+import { getQueryClient } from "@/lib/query/get-query-client";
+import { postsKeys } from "@/lib/query/keys";
 import { BlogListPageContent } from "@/components/blog/BlogListPageContent";
 
 export const metadata = {
-  title: "Visa Guides & Travel Tips | TryVisaInfo Blog",
+  title: "Visa Guides & Travel Tips | VisaViewing Blog",
   description:
     "Expert visa guides, tips and travel information for travelers from Africa, Asia, Latin America and beyond.",
   openGraph: {
-    title: "Visa Guides & Travel Tips | TryVisaInfo Blog",
+    title: "Visa Guides & Travel Tips | VisaViewing Blog",
     description:
       "Expert visa guides, tips and travel information for travelers worldwide.",
     type: "website",
@@ -19,6 +21,11 @@ export const metadata = {
   },
 };
 
+/**
+ * `/blog` — server-rendered shell that prefetches one paginated window of
+ * published posts and dehydrates it for the client `<BlogListPageContent>`.
+ * Paging is URL-driven (`?page=N`) so each page is crawlable and shareable.
+ */
 export default async function BlogList({
   params,
   searchParams,
@@ -28,13 +35,23 @@ export default async function BlogList({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const { page: pageParam } = await searchParams;
-  const page = Math.max(1, parseInt(pageParam ?? "1", 10) || 1);
-  const posts = await getBlogPosts(locale);
-  const pages = Math.max(1, Math.ceil(posts.length / 10));
-  const paginated = posts
-    .slice((page - 1) * 10, page * 10)
-    .map((p) => hydrateBlogPost(p, locale));
-  return <BlogListPageContent page={page} pages={pages} posts={paginated} />;
-}
 
+  // Parse permissively exactly like getBlogPostsPage / GET /api/posts so the
+  // prefetched query key matches the client hook byte-for-byte.
+  const { page: rawPage } = await searchParams;
+  const parsedPage = Number(rawPage);
+  const page =
+    Number.isFinite(parsedPage) && parsedPage > 0 ? Math.floor(parsedPage) : 1;
+
+  const queryClient = getQueryClient();
+  await queryClient.prefetchQuery({
+    queryKey: postsKeys.page(locale, page),
+    queryFn: () => getBlogPostsPage(locale, page),
+  });
+
+  return (
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <BlogListPageContent page={page} />
+    </HydrationBoundary>
+  );
+}

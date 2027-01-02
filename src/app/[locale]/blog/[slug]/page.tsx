@@ -21,12 +21,12 @@ export async function generateMetadata({
   const post = await getPost(slug, locale);
   if (!post) {
     return {
-      title: "Article unavailable | TryVisaInfo",
+      title: "Article unavailable | VisaViewing",
       robots: "noindex",
     };
   }
   return {
-    title: `${post.title} | TryVisaInfo`,
+    title: `${post.title} | VisaViewing`,
     description: post.excerpt,
     openGraph: {
       title: post.title,

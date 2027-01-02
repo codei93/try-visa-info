@@ -1,5 +1,5 @@
 -- ============================================================================
--- try-visa-info — Seed data: countries (01_countries.sql)
+-- visaviewing — Seed data: countries (01_countries.sql)
 -- 32 countries: 21 origins + 11 destinations (destinations also usable as origins)
 -- Re-runnable: ON CONFLICT (slug) DO NOTHING
 -- ============================================================================

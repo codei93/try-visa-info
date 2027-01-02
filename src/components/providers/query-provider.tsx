@@ -1,11 +1,14 @@
 "use client";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { type ReactNode } from "react";
-
-const queryClient = new QueryClient();
+import { getQueryClient } from "@/lib/query/get-query-client";
 
 export function QueryProvider({ children }: { children: ReactNode }) {
+  // Browser singleton + per-request server client so prefetched data can be
+  // dehydrated into a client with identical QueryClient defaults.
+  const queryClient = getQueryClient();
+
   return (
     <QueryClientProvider client={queryClient}>
       {children}
