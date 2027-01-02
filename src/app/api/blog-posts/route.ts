@@ -6,7 +6,7 @@
 
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -212,6 +212,7 @@ export async function POST(request: Request) {
   }
 
   const url = postUrl(data.slug);
+  revalidateTag("blog", {});
   revalidatePath(`/${POST_LOCALE}/blog`);
   revalidatePath(`/${POST_LOCALE}/blog/${data.slug}`);
   return NextResponse.json({ url }, { status: 201 });

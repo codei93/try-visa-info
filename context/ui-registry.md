@@ -103,6 +103,8 @@ npx shadcn@latest add <component>
 | VisaTypesPageContent | `src/components/visa/VisaTypesPageContent.tsx` | Visa types page client component: displays visa types for a destination country with SearchWidget. |
 | VisaResultPageContent | `src/components/visa/VisaResultPageContent.tsx` | Visa result page client component. Renders the destination's visa types as a shadcn `Carousel` (Embla) nested inside `TabsList` — swipe/drag on touch and mouse, keyboard via Tabs, no native scrollbar, RTL-aware (`direction`). The rail has a comfortable tap height and the active chip is a filled `bg-primary` pill with a shadow; Embla auto-scrolls any clipped active chip fully into view (`inViewThreshold: 1`). Selecting a tab swaps the overview/checklist/steps/fees/apply blocks via `mergeVisaType()`. Mobile details: grid children use `min-w-0`, long copy/tables wrap (`table-fixed`), the "Visa types: {country} →" button is full-width below `sm`, and sidebar ads are desktop-only (`hidden lg:block`). The Apply/Embassy CTAs are `min-h-12` tap targets stacked full-width on mobile, with circular icon discs, wrapping localized labels, and an `active:scale` press effect. Includes a `result-types` rectangle `AdBanner` where the old grid card was. |
 | ContactFormContent | `src/components/contact/ContactFormContent.tsx` | Contact form client component: contact form with name, email, subject, message fields. |
+| BlogPostPageContent | `src/components/blog/BlogPostPageContent.tsx` | Blog post client component: header/meta, Markdown body rendered with `react-markdown` + `remark-gfm` (styled headings, `blockquote` callout for Quick Answer, links, lists, code, tables using semantic tokens), mid-article ad after the 3rd non-heading block, disclaimer, related cards. |
+| BlogListPageContent | `src/components/blog/BlogListPageContent.tsx` | Blog index client component: reads `usePublishedPostsPage(locale, page)` from the server-prefetched query cache, shows loading/error/empty states, 3-col `BlogCard` grid with middle ad, and a URL-driven numbered pager (`?page=N`, ellipsis via `pageWindow`, `rel=prev/next`, `aria-current`, page 1 canonical omits `?page`). |
 
 ---
 
@@ -125,7 +127,12 @@ npx shadcn@latest add <component>
 | `src/lib/supabase/server.ts` | Server Supabase client using the `NEXT_PUBLIC_SUPABASE_ANON_KEY` and public RLS for SSR/build-time reads and the `record_route_search` invoker RPC. The service_role key is never used here. |
 | `src/lib/supabase/client.ts` | Browser Supabase client factory using `NEXT_PUBLIC_SUPABASE_ANON_KEY` for future client-side interactivity. |
 | `src/lib/supabase/admin.ts` | Server-only service_role client (`createAdminClient()`) used exclusively by `POST /api/blog-posts`; returns null when URL/key is missing so the endpoint fails closed. |
-| `src/app/api/blog-posts/route.ts` | Bot publish endpoint: bearer auth (`VISAVIEWING_API_TOKEN`), zod payload validation, duplicate slug 409, inserts draft/published post + `en` translation, returns 201 `{url}`. |
+| `src/app/api/blog-posts/route.ts` | Bot publish endpoint: bearer auth (`VISAVIEWING_API_TOKEN`), zod payload validation, duplicate slug 409, inserts draft/published post + `en` translation, returns 201 `{url}`, revalidates blog paths and `blog` cache tag. |
+| `src/app/api/posts/route.ts` | `GET /api/posts?locale=<locale>&page=<n>`: returns the paginated `{ posts, total, totalPages, page }` envelope for the blog index client. Permissive page parsing; invalid locale falls back to `en`. |
+| `src/lib/query/get-query-client.ts` | TanStack Query client factory: fresh per request on server, browser singleton in client, `staleTime: 60s`, dehydrates pending queries. |
+| `src/lib/query/keys.ts` | Centralised query keys (`postsKeys.page(locale, page)`) shared by server prefetch and client hooks. |
+| `src/lib/queries/fetchers.ts` | Browser fetchers for `/api/*` route handlers (`fetchPublishedPostsPage`). |
+| `src/lib/queries/hooks.ts` | Client `useQuery` hooks (`usePublishedPostsPage`) paired with `postsKeys`. |
 
 ## Supabase Seed Files
 
@@ -159,6 +166,7 @@ Migration `supabase/migrations/004_route_searches.sql` adds `route_searches`, th
 `src/lib/data.ts` implements the template + override model:
 - `getRequirement()` fetches a `visa_requirements` row, then falls back to `visa_types` defaults for any NULL column (override model).
 - `getPopularRoutes(limit = 12)` reads the `popular_routes` view, keeps `search_count >= 3`, orders by count then recency, and returns `PopularRoute[]`; returns `[]` (hidden section) until enough searches accumulate.
+- `getBlogPostsPage(locale, page)` fetches one `POSTS_PER_PAGE`-sized window of published posts via PostgREST `.range()` + `count: "exact"` (omits `content`), ordered by `blog_posts.date` desc, wrapped in `unstable_cache` keyed by `(locale, page)` with tag `blog` (revalidate 3600). Returns `BlogPostsPage { posts, total, totalPages, page }`; out-of-range pages (`PGRST103`) degrade to an empty page with head-count totals. `getBlogPosts(locale)` remains the full list for related posts / route-page strips.
 - `getGenericRequirement()` generates a fallback from `visa_types` when no requirement row exists.
 - `getAllDetailedRoutePairs()` returns pairs with `detailed = true` for sitemap generation.
 - `hydrateRequirement()` converts raw DB rows to client-ready objects with localized, formatted values.

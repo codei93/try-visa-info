@@ -130,6 +130,14 @@ export interface BlogPost {
   updated_at: string;
 }
 
+// One server-paginated window of blog posts plus the totals the pager needs.
+export interface BlogPostsPage {
+  posts: BlogPost[];
+  total: number;
+  totalPages: number;
+  page: number;
+}
+
 // One structured FAQ stored on a bot-published blog post.
 export interface BlogFaq {
   question: string;

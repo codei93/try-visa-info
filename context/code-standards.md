@@ -129,6 +129,7 @@ Do **not** sprinkle `export const dynamic = 'force-dynamic'` unless you have a c
 - `clsx`, `tailwind-merge` — `cn()` helper
 - `@supabase/supabase-js`, `@supabase/ssr`, `server-only` — server-side Supabase reads and the anonymous search log
 - `@radix-ui/*` — shadcn/ui primitives (installed via shadcn CLI)
+- `react-markdown`, `remark-gfm` — Markdown rendering for blog post content (no raw HTML)
 
 **shadcn/ui components — install via CLI:**
 ```bash

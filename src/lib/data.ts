@@ -1,11 +1,14 @@
 import "server-only";
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { supabase } from "@/lib/supabase/server";
+import { hydrateBlogPost } from "@/lib/hydrate";
 import type {
   Country,
   VisaType,
   VisaRequirement,
   BlogPostWithTranslation,
+  BlogPostsPage,
   Locale,
   PopularRoute,
 } from "@/types/database";
@@ -15,6 +18,35 @@ export const SITE_URL =
 
 /** Minimum completed searches before a route is treated as popular. */
 export const POPULAR_MIN_SEARCHES = 3;
+
+/** Number of blog cards shown per page on the server-paginated /blog index. */
+export const POSTS_PER_PAGE = 6;
+
+// List-only translation columns — the full Markdown body is omitted so list
+// pages do not pull every article's content.
+const BLOG_LIST_SELECT = `
+  id,
+  post_id,
+  locale,
+  slug,
+  title,
+  excerpt,
+  created_at,
+  updated_at,
+  blog_posts!inner (
+    id,
+    cover_url,
+    tags,
+    date,
+    read_time,
+    author,
+    related_origin_id,
+    related_destination_id,
+    published,
+    created_at,
+    updated_at
+  )
+`;
 
 /**
  * Top routes by completed origin -> destination searches. The popular_routes
@@ -290,3 +322,63 @@ export async function getBlogPosts(locale: Locale = "en"): Promise<BlogPostWithT
         new Date(a.blog_posts.date).getTime()
     ) as BlogPostWithTranslation[];
 }
+
+/**
+ * One server-paginated window of published blog posts for a locale, newest
+ * first. Filtering and paging happen in Postgres via `.range()` plus an exact
+ * head count, so the index scales past PostgREST's 1000-row response cap.
+ *
+ * `React.cache` dedupes within a render; `unstable_cache` shares each
+ * (locale, page) window across requests for an hour or until the `blog` tag is
+ * revalidated by the publish endpoint.
+ */
+export const getBlogPostsPage = cache(
+  async (locale: Locale = "en", page = 1): Promise<BlogPostsPage> => {
+    const safePage = Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
+
+    return unstable_cache(
+      async () => {
+        const from = (safePage - 1) * POSTS_PER_PAGE;
+        const to = from + POSTS_PER_PAGE - 1;
+        const { data, error, count } = await supabase
+          .from("blog_post_translations")
+          .select(BLOG_LIST_SELECT, { count: "exact" })
+          .eq("locale", locale)
+          .eq("blog_posts.published", true)
+          .order("date", { referencedTable: "blog_posts", ascending: false })
+          .range(from, to);
+
+        // PostgREST returns PGRST103 when the requested offset is past the
+        // last row (e.g. a deep page URL). Treat that as an empty page instead
+        // of a 500, fetching the total with a head count.
+        if (error?.code === "PGRST103") {
+          const counted = await supabase
+            .from("blog_post_translations")
+            .select("id, blog_posts!inner(id)", { count: "exact", head: true })
+            .eq("locale", locale)
+            .eq("blog_posts.published", true);
+          if (counted.error) throw counted.error;
+          const total = counted.count ?? 0;
+          return {
+            posts: [],
+            total,
+            totalPages: Math.ceil(total / POSTS_PER_PAGE),
+            page: safePage,
+          };
+        }
+        if (error) throw error;
+
+        const total = count ?? 0;
+        const rows = (data ?? []) as unknown as BlogPostWithTranslation[];
+        return {
+          posts: rows.map((post) => hydrateBlogPost(post, locale)),
+          total,
+          totalPages: Math.ceil(total / POSTS_PER_PAGE),
+          page: safePage,
+        };
+      },
+      ["blog:page", locale, String(safePage)],
+      { tags: ["blog"], revalidate: 3600 }
+    )();
+  }
+);

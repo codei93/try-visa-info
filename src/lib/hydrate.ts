@@ -141,7 +141,8 @@ export function hydrateBlogPost(
         ? countryById[post.blog_posts.related_destination_id]
         : undefined,
     },
-    content: post.content.split("\n\n").filter(Boolean),
+    // List queries intentionally omit the full body; detail queries supply it.
+    content: post.content ? post.content.split("\n\n").filter(Boolean) : [],
     published: post.blog_posts.published,
     created_at: post.blog_posts.created_at,
     updated_at: post.blog_posts.updated_at,

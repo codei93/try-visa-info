@@ -119,14 +119,20 @@ npm install @tanstack/react-query
 ```
 
 **Query client:**
-- `QueryProvider` in `src/components/providers/query-provider.tsx` — mounted once in `src/app/layout.tsx`.
+- `getQueryClient()` in `src/lib/query/get-query-client.ts` — returns a fresh `QueryClient` per request on the server and a browser singleton in the client (`staleTime: 60s`, pending queries dehydrated).
+- `QueryProvider` in `src/components/providers/query-provider.tsx` calls `getQueryClient()` and is mounted once in `src/app/[locale]/layout.tsx`.
 - Don't double-mount providers per page.
+
+**Server prefetch + hydration pattern (blog index):**
+- Server page parses URL state (`searchParams`), calls `queryClient.prefetchQuery({ queryKey: postsKeys.page(locale, page), queryFn: () => getBlogPostsPage(locale, page) })`, then wraps the client component in `<HydrationBoundary state={dehydrate(queryClient)}>`.
+- The query key in `src/lib/query/keys.ts` must match byte-for-byte between server prefetch and client hook or hydration silently misses.
+- Client hooks live in `src/lib/queries/hooks.ts`; fetchers live in `src/lib/queries/fetchers.ts` and call `/api/*` route handlers (e.g. `GET /api/posts?locale=&page=`).
 
 **Rules:**
 - All query hooks live in a central location and are prefixed `use`.
 - Fetchers call API endpoints, never import server-only modules into client code.
 - Mutations use `useMutation` — never POST/PUT/DELETE inline in components.
-- Show skeleton states while `isLoading`; show an error state when `isError`.
+- Show loading states while `isLoading`; show an error state when `isError`.
 
 ---
 
@@ -161,6 +167,21 @@ npm install @tanstack/react-query
 - `blog.title`, `blog.read`, `blog.min`, `blog.related`
 - `common.prev`, `common.next`, `common.visaTypes`
 - `ad.label`
+
+---
+
+## react-markdown + remark-gfm
+
+**Install:**
+```bash
+npm install react-markdown remark-gfm
+```
+
+**Usage:**
+- Render blog post blocks with `<ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>` in `src/components/blog/BlogPostPageContent.tsx`.
+- Content is stored as Markdown in `blog_post_translations.content`; `hydrateBlogPost()` splits it on `\n\n` into blocks.
+- Map headings, paragraphs, links, blockquotes, lists, code and tables to semantic-token Tailwind classes. No `rehype-raw` — raw HTML stays escaped.
+- Internal links (`NEXT_PUBLIC_SITE_URL` host) open in the same tab; external links get `target="_blank" rel="noopener noreferrer"`.
 
 ---
 
